@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_extName__",
-  "version": "1.3.4",
+  "version": "1.4",
   "description": "__MSG_extDescription__",
-  "permissions": ["activeTab", "tabs", "scripting"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "minimum_chrome_version": "133",
+  "permissions": ["activeTab", "tabCapture"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

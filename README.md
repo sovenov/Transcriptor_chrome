@@ -17,35 +17,28 @@ The extension recognizes speech and shows the transcript in a separate extension
 ## What it does
 
 - Opens a separate extension window from the extension action button.
-- Captures speech from the microphone.
+- Captures audio directly from the browser tab opened through the extension action.
 - Creates transcript lines by pause segmentation (1.5s silence threshold).
 - Shows live interim text and finalized transcript lines.
 - Stores sessions and settings in `localStorage`.
 - Supports multiple sessions (create/delete and switch with tabs).
-- Lets you pick an output device and apply it to media playback in the current tab.
+- Supports 100 speech-recognition language options backed by Web Speech-compatible language tags.
 - Supports copy and `.txt` export.
 
-## How to transcribe audio from apps and tabs (via the VB-CABLE virtual cable)
+## How to transcribe current tab audio
 
-The Web Speech API recognizes audio coming from a microphone. To transcribe audio from a call, a video, or a tab, you need to "wrap" it into a virtual microphone using a free virtual-cable program such as VB-CABLE (or a similar one). This is a one-time setup:
+The extension captures audio from the source browser tab with `chrome.tabCapture` and sends that audio track directly to `SpeechRecognition.start(audioTrack)`. No VB-CABLE or virtual microphone setup is required.
 
-1. Download and install VB-CABLE (VB-Audio Virtual Cable). After installation, virtual devices "CABLE Input" (speaker) and "CABLE Output" (microphone) will appear in the system. Restart your computer if prompted.
+1. Open the browser tab that plays the audio you want to transcribe.
+2. Click the Transcriptor extension action button.
+3. In the opened extension window, choose the recognition language.
+4. Press `Start`.
 
-2. Enable monitoring of the VB-CABLE microphone. Open "Sound Settings" → "Sound Control Panel" → "Recording" tab → select "CABLE Output" → "Properties" → "Listen to" tab → check "Listen to this device" and select your actual headphones or speakers. This way, you will hear the sound coming through the virtual cable.
-
-3. Select the VB-CABLE virtual speaker in the extension. Open the extension window, expand the "Speaker-Microphone" section, and select "CABLE Input (VB-Audio Virtual Cable)" from the list of output devices. The extension will route the current tab's audio to the virtual cable.
-
-4. In a Chrome browser, open Settings → "Privacy & Security" → Microphone. Select your virtual cable (CABLE Output or Virtual Audio Cable, etc.) as the primary microphone.
-You can directly access this section of the settings by following this link:
-chrome://settings/content/microphone
-
-5. Click "Start" and allow access to the microphone. The extension will begin recognizing audio coming through the virtual cable and displaying text in the panel.
-
-Result: tab audio → VB-CABLE virtual speaker → virtual microphone → speech recognition → text in the panel. Meanwhile you keep hearing the audio thanks to the listening option enabled in step 2.
+Result: tab audio → captured audio track → Web Speech API → text in the extension window. The extension also plays the captured tab audio back locally so you can continue hearing it.
 
 ## Zoom, Kontur Talk, Yandex Telemost, Google Meet
 
-In these services, selecting the output device through the extension may not work — these apps and sites manage which speaker the audio is sent to themselves. In that case, select the virtual speaker "CABLE Input (VB-Audio Virtual Cable)" manually in the settings of the app or site ("Sound" / "Speaker" section). After that the extension keeps working correctly and recognizes speech — the only requirement is that the audio is sent to the VB-CABLE virtual speaker; how it gets there (through the extension or through the app/site itself) does not matter.
+For browser-based calls, open the meeting tab and then open Transcriptor from that tab. The extension captures the tab's mixed audio, including remote participants. Native desktop apps are outside Chrome's tab capture scope.
 
 ## Privacy
 
@@ -66,9 +59,9 @@ Build output is written to `dist`.
 2. Enable Developer mode.
 3. Click "Load unpacked" and select `dist`.
 4. Click the extension action button to open the extension window.
-5. Press `Start` and allow microphone access.
+5. Press `Start`.
 
 ## Notes
 
-- Web Speech API support depends on the browser/version.
+- Direct tab-audio recognition requires Chrome/Edge desktop with `SpeechRecognition.start(audioTrack)` support.
 - In Chrome, speech recognition may use a cloud service and may require network access.

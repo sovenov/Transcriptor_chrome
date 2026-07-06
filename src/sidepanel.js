@@ -1,11 +1,12 @@
 ﻿const $ = (id) => document.getElementById(id);
 const els = {
-  uiLang: $("uiLang"),
   status: $("status"),
   sessionsTitle: $("sessionsTitle"),
   inputTitle: $("inputTitle"),
   langLabel: $("langLabel"),
-  outputDeviceLabel: $("outputDeviceLabel"),
+  sourceLabel: $("sourceLabel"),
+  sourceDescription: $("sourceDescription"),
+  sourceHint: $("sourceHint"),
   lang: $("lang"),
   start: $("start"),
   stop: $("stop"),
@@ -15,7 +16,6 @@ const els = {
   exportTxt: $("exportTxt"),
   clear: $("clear"),
   storageUsage: $("storageUsage"),
-  grantAccess: $("grantAccess"),
   toggleSessions: $("toggleSessions"),
   sessionsBody: $("sessionsBody"),
   sessionTabs: $("sessionTabs"),
@@ -23,14 +23,13 @@ const els = {
   deleteSession: $("deleteSession"),
   toggleControls: $("toggleControls"),
   controlsBody: $("controlsBody"),
-  outputDevice: $("outputDevice"),
-  applyOutputDevice: $("applyOutputDevice"),
-  refreshDevices: $("refreshDevices"),
 };
 
 const SpeechRecognitionCtor =
-  globalThis.webkitSpeechRecognition || globalThis.SpeechRecognition;
+  globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+const AudioContextCtor = globalThis.AudioContext || globalThis.webkitAudioContext;
 const TARGET_TAB_ID = getTargetTabIdFromUrl();
+const TARGET_TAB_TITLE = getTargetTabTitleFromUrl();
 
 const STORAGE_KEY = "trans_criptirator_state_v2";
 const LAYOUT_VERSION = 2;
@@ -42,142 +41,205 @@ const STORAGE_STOP_MB = 4.99;
 const STORAGE_STOP_BYTES = STORAGE_STOP_MB * BYTES_IN_MB;
 const STORAGE_OVERFLOW_ALERT_TEXT = "Память Transcriptor переполнена!";
 
+const PRIORITY_LANGUAGE_OPTIONS = [
+  { value: "en-US", short: "EN", name: "English" },
+  { value: "ru-RU", short: "RU", name: "Russian" },
+];
+
+const EXTRA_LANGUAGE_OPTIONS = [
+  { value: "af-ZA", short: "AF", name: "Afrikaans" },
+  { value: "am-ET", short: "AM", name: "Amharic" },
+  { value: "ar-EG", short: "AR", name: "Arabic" },
+  { value: "as-IN", short: "AS", name: "Assamese" },
+  { value: "az-AZ", short: "AZ", name: "Azerbaijani" },
+  { value: "be-BY", short: "BE", name: "Belarusian" },
+  { value: "bg-BG", short: "BG", name: "Bulgarian" },
+  { value: "bn-BD", short: "BN", name: "Bengali" },
+  { value: "bs-BA", short: "BS", name: "Bosnian" },
+  { value: "ca-ES", short: "CA", name: "Catalan" },
+  { value: "ceb-PH", short: "CEB", name: "Cebuano" },
+  { value: "ckb-IQ", short: "CKB", name: "Central Kurdish" },
+  { value: "cs-CZ", short: "CS", name: "Czech" },
+  { value: "cy-GB", short: "CY", name: "Welsh" },
+  { value: "da-DK", short: "DA", name: "Danish" },
+  { value: "de-DE", short: "DE", name: "German" },
+  { value: "el-GR", short: "EL", name: "Greek" },
+  { value: "es-ES", short: "ES", name: "Spanish" },
+  { value: "et-EE", short: "ET", name: "Estonian" },
+  { value: "eu-ES", short: "EU", name: "Basque" },
+  { value: "fa-IR", short: "FA", name: "Persian" },
+  { value: "ff-SN", short: "FF", name: "Fulah" },
+  { value: "fil-PH", short: "FIL", name: "Filipino" },
+  { value: "fi-FI", short: "FI", name: "Finnish" },
+  { value: "fr-FR", short: "FR", name: "French" },
+  { value: "ga-IE", short: "GA", name: "Irish" },
+  { value: "gl-ES", short: "GL", name: "Galician" },
+  { value: "gu-IN", short: "GU", name: "Gujarati" },
+  { value: "ha-NG", short: "HA", name: "Hausa" },
+  { value: "he-IL", short: "HE", name: "Hebrew" },
+  { value: "hi-IN", short: "HI", name: "Hindi" },
+  { value: "hr-HR", short: "HR", name: "Croatian" },
+  { value: "hu-HU", short: "HU", name: "Hungarian" },
+  { value: "hy-AM", short: "HY", name: "Armenian" },
+  { value: "id-ID", short: "ID", name: "Indonesian" },
+  { value: "ig-NG", short: "IG", name: "Igbo" },
+  { value: "is-IS", short: "IS", name: "Icelandic" },
+  { value: "it-IT", short: "IT", name: "Italian" },
+  { value: "ja-JP", short: "JA", name: "Japanese" },
+  { value: "jv-ID", short: "JV", name: "Javanese" },
+  { value: "ka-GE", short: "KA", name: "Georgian" },
+  { value: "kam-KE", short: "KAM", name: "Kamba" },
+  { value: "kk-KZ", short: "KK", name: "Kazakh" },
+  { value: "km-KH", short: "KM", name: "Khmer" },
+  { value: "kn-IN", short: "KN", name: "Kannada" },
+  { value: "ko-KR", short: "KO", name: "Korean" },
+  { value: "ky-KG", short: "KY", name: "Kyrgyz" },
+  { value: "lb-LU", short: "LB", name: "Luxembourgish" },
+  { value: "lg-UG", short: "LG", name: "Ganda" },
+  { value: "ln-CD", short: "LN", name: "Lingala" },
+  { value: "lo-LA", short: "LO", name: "Lao" },
+  { value: "lt-LT", short: "LT", name: "Lithuanian" },
+  { value: "luo-KE", short: "LUO", name: "Luo" },
+  { value: "lv-LV", short: "LV", name: "Latvian" },
+  { value: "mi-NZ", short: "MI", name: "Maori" },
+  { value: "mk-MK", short: "MK", name: "Macedonian" },
+  { value: "ml-IN", short: "ML", name: "Malayalam" },
+  { value: "mn-MN", short: "MN", name: "Mongolian" },
+  { value: "mr-IN", short: "MR", name: "Marathi" },
+  { value: "ms-MY", short: "MS", name: "Malay" },
+  { value: "my-MM", short: "MY", name: "Burmese" },
+  { value: "nb-NO", short: "NB", name: "Norwegian Bokmal" },
+  { value: "ne-NP", short: "NE", name: "Nepali" },
+  { value: "nl-NL", short: "NL", name: "Dutch" },
+  { value: "ny-MW", short: "NY", name: "Nyanja" },
+  { value: "om-ET", short: "OM", name: "Oromo" },
+  { value: "or-IN", short: "OR", name: "Odia" },
+  { value: "pa-Guru-IN", short: "PA", name: "Punjabi" },
+  { value: "pl-PL", short: "PL", name: "Polish" },
+  { value: "ps-AF", short: "PS", name: "Pashto" },
+  { value: "pt-BR", short: "PT", name: "Portuguese" },
+  { value: "ro-RO", short: "RO", name: "Romanian" },
+  { value: "sd-IN", short: "SD", name: "Sindhi" },
+  { value: "si-LK", short: "SI", name: "Sinhala" },
+  { value: "sk-SK", short: "SK", name: "Slovak" },
+  { value: "sl-SI", short: "SL", name: "Slovenian" },
+  { value: "sn-ZW", short: "SN", name: "Shona" },
+  { value: "so-SO", short: "SO", name: "Somali" },
+  { value: "sq-AL", short: "SQ", name: "Albanian" },
+  { value: "sr-RS", short: "SR", name: "Serbian" },
+  { value: "su-ID", short: "SU", name: "Sundanese" },
+  { value: "sv-SE", short: "SV", name: "Swedish" },
+  { value: "sw-KE", short: "SW", name: "Swahili" },
+  { value: "ta-IN", short: "TA", name: "Tamil" },
+  { value: "te-IN", short: "TE", name: "Telugu" },
+  { value: "tg-TJ", short: "TG", name: "Tajik" },
+  { value: "th-TH", short: "TH", name: "Thai" },
+  { value: "tr-TR", short: "TR", name: "Turkish" },
+  { value: "uk-UA", short: "UK", name: "Ukrainian" },
+  { value: "umb-AO", short: "UMB", name: "Umbundu" },
+  { value: "ur-PK", short: "UR", name: "Urdu" },
+  { value: "uz-UZ", short: "UZ", name: "Uzbek" },
+  { value: "vi-VN", short: "VI", name: "Vietnamese" },
+  { value: "wo-SN", short: "WO", name: "Wolof" },
+  { value: "xh-ZA", short: "XH", name: "Xhosa" },
+  { value: "yo-NG", short: "YO", name: "Yoruba" },
+  { value: "cmn-Hans-CN", short: "ZH", name: "Chinese" },
+  { value: "zu-ZA", short: "ZU", name: "Zulu" },
+].sort((a, b) => a.short.localeCompare(b.short) || a.name.localeCompare(b.name));
+
+const LANGUAGE_OPTIONS = [...PRIORITY_LANGUAGE_OPTIONS, ...EXTRA_LANGUAGE_OPTIONS];
+const SUPPORTED_LANGUAGE_VALUES = new Set(LANGUAGE_OPTIONS.map((lang) => lang.value));
+
 const UI_TEXT = {
   ru: {
     ready: "Готово",
     start: "Старт",
     stop: "Стоп",
-    allowMicrophoneAccess: "Разрешить доступ к микрофону",
     sessions: "Сессии",
-    input: "Динамик-микрофон",
+    input: "Источник",
     show: "Показать",
     hide: "Скрыть",
     newSession: "Новая сессия",
     deleteSession: "Удалить сессию",
-    language: "Язык",
-    langRu: "Русский (ru-RU)",
-    langEn: "English (en-US)",
-    outputDevice: "Выходное устройство",
+    language: "Язык распознавания",
+    source: "Источник аудио",
+    tabAudioSource: "Текущая вкладка браузера",
+    sourceHint: "Сначала откройте сайт, затем запустите расширение",
     sessionBase: "Сессия",
-    applyToCurrentTab: "Применить к текущей вкладке",
-    refreshDevices: "Обновить устройства",
     copy: "Копировать",
     exportTxt: "Экспорт .txt",
     clear: "Очистить",
-    defaultOutputDevice: "Устройство вывода по умолчанию",
-    outputPrefix: "Выход",
-    listeningToMic: "Слушаю микрофон...",
+    listeningToMic: "Слушаю звук вкладки...",
     speechDetected: "Речь обнаружена...",
     micAccessBlocked:
-      "Доступ к микрофону заблокирован. Нажмите 'Разрешить доступ к микрофону' и разрешите его на открытой вкладке.",
+      "Не удалось получить звук вкладки. Откройте нужную вкладку через кнопку расширения и попробуйте снова.",
     stopped: "Остановлено",
     webSpeechUnavailable: "Web Speech API недоступен в этом браузере.",
-    startingRecognition: "Запускаю распознавание речи...",
-    cannotApplyOutputDevice: "Не удалось применить выходное устройство: {error}",
-    cannotRefreshOutputDevices: "Не удалось обновить выходные устройства: {error}",
+    startingRecognition: "Захватываю звук вкладки...",
     switchingLanguage: "Переключаю язык распознавания на {lang}...",
-    failedReadOutputDevices: "Не удалось получить список выходных устройств.",
-    outputDevicesLimitedByPermission:
-      "Список выходов ограничен: {error}. Разрешите микрофон для этой вкладки и обновите список.",
-    outputDevicesLimitedNoPermission:
-      "Список выходов ограничен. Разрешите микрофон для этой вкладки и нажмите Обновить устройства.",
-    speakerSelectionBlocked:
-      "Сайт блокирует speaker-selection. На этой вкладке нельзя принудительно переключить динамик.",
-    selectedDevice: "выбранное устройство",
-    defaultDevice: "устройство по умолчанию",
-    outputSwitched: "Вывод переключен на {label}{details}.",
-    outputDeviceNotApplied: "Выходное устройство не применено на этой вкладке.{error}",
-    noPlayableMedia:
-      "Не найдено воспроизводимых аудио/видео элементов. Запустите медиа на вкладке и нажмите Применить снова.",
-    failedApplyOutputDevice: "Не удалось применить выходное устройство.",
     speechPermissionDenied:
-      "Доступ к распознаванию речи запрещен. Нажмите 'Разрешить доступ к микрофону' и разрешите его на открытой вкладке.",
+      "Доступ к захвату или распознаванию звука запрещен.",
     cannotStartRecognition: "Не удалось запустить распознавание речи: {error}",
-    failedOpenPermissionPage: "Не удалось открыть страницу разрешений.",
-    permissionPageOpened: "Страница разрешений открыта. Разрешите микрофон и вернитесь.",
-    cannotOpenPermissionPage: "Не удалось открыть страницу разрешений: {error}",
-    reconnectingMic: "Переподключаю микрофон...",
+    reconnectingMic: "Переподключаю звук вкладки...",
     reconnectFailed: "Переподключение не удалось: {error}",
-    noMicrophoneDetected: "Микрофон не найден.",
+    noMicrophoneDetected: "Звук вкладки недоступен.",
     speechServiceNetworkError: "Сетевая ошибка сервиса распознавания.",
-    microphonePermissionDenied: "Доступ к микрофону запрещен.",
+    tabAudioPermissionDenied: "Доступ к звуку вкладки запрещен.",
     speechServiceBlocked: "Сервис распознавания речи заблокирован.",
     noSpeechDetected: "Речь не обнаружена.",
     recognitionAborted: "Распознавание прервано.",
     speechRecognitionError: "Ошибка распознавания речи: {code}",
-    appliedAndFailedDetails: " ({applied} применено, {failed} с ошибкой)",
-    appliedElementsDetails: " ({applied} элементов)",
     copiedSession: "Сессия скопирована в буфер обмена.",
     storageUsage: "занято памяти {used}/{total}mb",
     initializationFailed: "Ошибка инициализации: {error}",
+    tabCaptureUnavailable: "Захват аудио вкладки недоступен в этом браузере.",
+    noTargetTab: "Не найдена вкладка-источник. Откройте расширение кнопкой на нужной вкладке.",
+    noTabAudioTrack: "Не удалось получить аудиотрек вкладки.",
   },
   en: {
     ready: "Ready",
     start: "Start",
     stop: "Stop",
-    allowMicrophoneAccess: "Allow microphone access",
     sessions: "Sessions",
-    input: "Mic-Speaker",
+    input: "Source",
     show: "Show",
     hide: "Hide",
     newSession: "New session",
     deleteSession: "Delete session",
-    language: "Language",
-    langRu: "Russian (ru-RU)",
-    langEn: "English (en-US)",
-    outputDevice: "Output device",
+    language: "Recognition language",
+    source: "Audio source",
+    tabAudioSource: "Current browser tab",
+    sourceHint: "Open the site first, then launch the extension",
     sessionBase: "Session",
-    applyToCurrentTab: "Apply to current tab",
-    refreshDevices: "Refresh devices",
     copy: "Copy",
     exportTxt: "Export .txt",
     clear: "Clear",
-    defaultOutputDevice: "Default output device",
-    outputPrefix: "Output",
-    listeningToMic: "Listening to microphone...",
+    listeningToMic: "Listening to tab audio...",
     speechDetected: "Speech detected...",
     micAccessBlocked:
-      "Microphone access is blocked. Click 'Allow microphone access' and allow in the opened tab.",
+      "Cannot capture tab audio. Open the source tab through the extension button and try again.",
     stopped: "Stopped",
     webSpeechUnavailable: "Web Speech API is not available in this browser.",
-    startingRecognition: "Starting speech recognition...",
-    cannotApplyOutputDevice: "Cannot apply output device: {error}",
-    cannotRefreshOutputDevices: "Cannot refresh output devices: {error}",
+    startingRecognition: "Capturing tab audio...",
     switchingLanguage: "Switching language to {lang}...",
-    failedReadOutputDevices: "Failed to read output devices.",
-    outputDevicesLimitedByPermission:
-      "Output list is limited: {error}. Allow microphone for this tab and refresh devices.",
-    outputDevicesLimitedNoPermission:
-      "Output list is limited. Allow microphone for this tab and click Refresh devices.",
-    speakerSelectionBlocked:
-      "This site blocks speaker-selection, so forcing output device on this tab is not possible.",
-    selectedDevice: "selected device",
-    defaultDevice: "default device",
-    outputSwitched: "Output switched to {label}{details}.",
-    outputDeviceNotApplied: "Output device was not applied on this tab.{error}",
-    noPlayableMedia:
-      "No playable audio/video elements found. Start media on the tab, then click Apply again.",
-    failedApplyOutputDevice: "Failed to apply output device.",
     speechPermissionDenied:
-      "Speech recognition permission denied. Click 'Allow microphone access' and allow in the opened tab.",
+      "Tab audio capture or speech recognition permission was denied.",
     cannotStartRecognition: "Cannot start speech recognition: {error}",
-    failedOpenPermissionPage: "Failed to open permission page.",
-    permissionPageOpened: "Permission page opened. Allow microphone there, then return.",
-    cannotOpenPermissionPage: "Cannot open permission page: {error}",
-    reconnectingMic: "Reconnecting microphone...",
+    reconnectingMic: "Reconnecting tab audio...",
     reconnectFailed: "Reconnect failed: {error}",
-    noMicrophoneDetected: "No microphone detected.",
+    noMicrophoneDetected: "Tab audio is unavailable.",
     speechServiceNetworkError: "Speech service network error.",
-    microphonePermissionDenied: "Microphone permission denied.",
+    tabAudioPermissionDenied: "Tab audio permission denied.",
     speechServiceBlocked: "Speech recognition service is blocked.",
     noSpeechDetected: "No speech detected.",
     recognitionAborted: "Recognition aborted.",
     speechRecognitionError: "Speech recognition error: {code}",
-    appliedAndFailedDetails: " ({applied} applied, {failed} failed)",
-    appliedElementsDetails: " ({applied} elements)",
     copiedSession: "Session was copied to clipboard.",
     storageUsage: "storage used {used}/{total}mb",
     initializationFailed: "Initialization failed: {error}",
+    tabCaptureUnavailable: "Tab audio capture is not available in this browser.",
+    noTargetTab: "No source tab found. Open the extension from the tab you want to transcribe.",
+    noTabAudioTrack: "Could not get an audio track from the tab.",
   },
 };
 
@@ -185,13 +247,14 @@ let recognition = null;
 let wantListening = false;
 let listening = false;
 let starting = false;
-let showGrantButton = false;
-let outputDevices = [];
-let applyingTabSink = false;
 let recognitionIdleTimer = null;
 let lastRecognitionTextAt = 0;
 let silentRestartPending = false;
 let showingStorageOverflowAlert = false;
+let capturedTabStream = null;
+let capturedTabAudioTrack = null;
+let tabAudioContext = null;
+let tabAudioSource = null;
 
 let interimText = "";
 
@@ -209,45 +272,65 @@ function t(key, params) {
   return formatMessage(template, params);
 }
 
+function getUiLanguageForRecognitionLang(lang) {
+  return lang === "ru-RU" ? "ru" : "en";
+}
+
+function getDefaultRecognitionLanguage() {
+  const browserLanguages = Array.isArray(navigator.languages)
+    ? navigator.languages
+    : [navigator.language];
+  return browserLanguages.some((lang) => String(lang || "").toLowerCase().startsWith("ru"))
+    ? "ru-RU"
+    : "en-US";
+}
+
+function isSupportedRecognitionLanguage(lang) {
+  return typeof lang === "string" && SUPPORTED_LANGUAGE_VALUES.has(lang);
+}
+
+function getLanguageOption(lang) {
+  return LANGUAGE_OPTIONS.find((option) => option.value === lang) || LANGUAGE_OPTIONS[0];
+}
+
+function getSourceDisplayName() {
+  return TARGET_TAB_TITLE || t("tabAudioSource");
+}
+
+function renderLanguageOptions() {
+  const selected = isSupportedRecognitionLanguage(state.lang) ? state.lang : "en-US";
+  els.lang.innerHTML = "";
+  for (const language of LANGUAGE_OPTIONS) {
+    const opt = document.createElement("option");
+    opt.value = language.value;
+    opt.textContent = `${language.short} - ${language.name}`;
+    els.lang.append(opt);
+  }
+  els.lang.value = selected;
+}
+
 function applyInterfaceLanguage() {
   document.documentElement.lang = state.uiLang === "en" ? "en" : "ru";
 
   els.start.textContent = t("start");
   els.stop.textContent = t("stop");
-  els.grantAccess.textContent = t("allowMicrophoneAccess");
   els.sessionsTitle.textContent = t("sessions");
   els.inputTitle.textContent = t("input");
   els.newSession.textContent = t("newSession");
   els.deleteSession.textContent = t("deleteSession");
   els.langLabel.textContent = t("language");
-  els.outputDeviceLabel.textContent = t("outputDevice");
-  els.applyOutputDevice.textContent = t("applyToCurrentTab");
-  els.refreshDevices.textContent = t("refreshDevices");
+  els.sourceLabel.textContent = t("source");
+  els.sourceDescription.textContent = getSourceDisplayName();
+  els.sourceDescription.title = getSourceDisplayName();
+  els.sourceHint.textContent = t("sourceHint");
   els.copy.textContent = t("copy");
   els.exportTxt.textContent = t("exportTxt");
   els.clear.textContent = t("clear");
 
-  const ruOpt = els.lang.querySelector('option[value="ru-RU"]');
-  const enOpt = els.lang.querySelector('option[value="en-US"]');
-  if (ruOpt) ruOpt.textContent = t("langRu");
-  if (enOpt) enOpt.textContent = t("langEn");
-
   updateSessionsVisibility();
   updateControlsVisibility();
-  renderOutputDevices();
   updateStorageUsage();
 }
-
-els.uiLang.addEventListener("change", () => {
-  const next = els.uiLang.value === "en" ? "en" : "ru";
-  if (state.uiLang === next) return;
-  state.uiLang = next;
-  persistState();
-  applyInterfaceLanguage();
-  if (!listening && !starting && !wantListening) {
-    setStatus("idle", t("ready"));
-  }
-});
 
 els.start.addEventListener("click", () => {
   startListening();
@@ -276,9 +359,6 @@ els.exportTxt.addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(url);
 });
-els.grantAccess.addEventListener("click", () => {
-  openPermissionPage();
-});
 els.lang.addEventListener("change", () => {
   setLanguage(els.lang.value);
 });
@@ -298,30 +378,6 @@ els.toggleControls.addEventListener("click", () => {
   persistState();
   updateControlsVisibility();
 });
-els.outputDevice.addEventListener("change", () => {
-  state.outputSinkId = els.outputDevice.value;
-  const selectedOption = els.outputDevice.selectedOptions[0];
-  state.outputSinkLabel = state.outputSinkId ? selectedOption?.textContent || "" : "";
-  persistState();
-  applyOutputDeviceToCurrentTab().catch((err) => {
-    setStatus("error", t("cannotApplyOutputDevice", { error: err?.message || String(err) }));
-  });
-});
-els.applyOutputDevice.addEventListener("click", () => {
-  applyOutputDeviceToCurrentTab().catch((err) => {
-    setStatus("error", t("cannotApplyOutputDevice", { error: err?.message || String(err) }));
-  });
-});
-els.refreshDevices.addEventListener("click", () => {
-  refreshOutputDevices({ requestPermission: true }).catch((err) => {
-    setStatus("error", t("cannotRefreshOutputDevices", { error: err?.message || String(err) }));
-  });
-});
-
-navigator.mediaDevices?.addEventListener?.("devicechange", () => {
-  refreshOutputDevices({ requestPermission: false }).catch(() => {});
-});
-
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -343,10 +399,12 @@ function ensureStateShape() {
   }
 
   state.sessions = Array.isArray(state.sessions) ? state.sessions : [];
-  state.uiLang = state.uiLang === "en" ? "en" : "ru";
-  state.lang = state.lang === "en-US" ? "en-US" : "ru-RU";
-  state.outputSinkId = typeof state.outputSinkId === "string" ? state.outputSinkId : "";
-  state.outputSinkLabel = typeof state.outputSinkLabel === "string" ? state.outputSinkLabel : "";
+  state.lang = isSupportedRecognitionLanguage(state.lang)
+    ? state.lang
+    : getDefaultRecognitionLanguage();
+  state.uiLang = getUiLanguageForRecognitionLang(state.lang);
+  delete state.outputSinkId;
+  delete state.outputSinkLabel;
   delete state.settingsVisible;
   delete state.llmEndpoint;
   delete state.llmModel;
@@ -512,7 +570,6 @@ function createRecognition() {
   rec.onstart = () => {
     starting = false;
     listening = true;
-    hideGrantAccessButton();
     markRecognitionTextActivity();
     setStatus("active", t("listeningToMic"));
     syncButtons();
@@ -571,6 +628,8 @@ function createRecognition() {
   };
 
   rec.onerror = (event) => {
+    if (!wantListening) return;
+
     if (
       silentRestartPending &&
       (event.error === "aborted" || event.error === "no-speech")
@@ -587,7 +646,7 @@ function createRecognition() {
       wantListening = false;
       starting = false;
       listening = false;
-      showGrantAccessButton();
+      stopTabAudioCapture();
       setStatus("error", t("micAccessBlocked"));
     } else {
       setStatus("error", speechErrorMessage(event.error));
@@ -611,6 +670,7 @@ function createRecognition() {
         silent: wasSilentRestart,
       });
     } else {
+      stopTabAudioCapture();
       setStatus("idle", t("stopped"));
     }
   };
@@ -643,11 +703,12 @@ async function startListening() {
     }
     if (!recognition) recognition = createRecognition();
     recognition.lang = state.lang;
-    recognition.start();
-    await refreshOutputDevices({ requestPermission: false }).catch(() => {});
+    await ensureTabAudioCapture();
+    startRecognitionWithTabAudio();
   } catch (err) {
     starting = false;
     wantListening = false;
+    stopTabAudioCapture();
     handleRecognitionStartError(err);
     syncButtons();
   }
@@ -666,123 +727,100 @@ function stopListening() {
       // no-op
     }
   }
+  stopTabAudioCapture();
   if (!listening) setStatus("idle", t("stopped"));
   syncButtons();
 }
 
-async function refreshOutputDevices({ requestPermission }) {
-  const res = await chrome.runtime.sendMessage({
-    type: "GET_TAB_OUTPUT_DEVICES",
-    requestPermission: Boolean(requestPermission),
-    tabId: TARGET_TAB_ID,
+async function ensureTabAudioCapture({ force = false } = {}) {
+  if (!force && capturedTabAudioTrack?.readyState === "live") {
+    return capturedTabAudioTrack;
+  }
+
+  if (!TARGET_TAB_ID) throw new Error(t("noTargetTab"));
+  if (!chrome.tabCapture?.getMediaStreamId) {
+    throw new Error(t("tabCaptureUnavailable"));
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("getUserMedia is not supported in this browser.");
+  }
+
+  stopTabAudioCapture();
+
+  const streamId = await chrome.tabCapture.getMediaStreamId({
+    targetTabId: TARGET_TAB_ID,
   });
-  if (!res?.ok) throw new Error(res?.error || t("failedReadOutputDevices"));
-  outputDevices = Array.isArray(res.devices) ? res.devices : [];
-  renderOutputDevices();
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      mandatory: {
+        chromeMediaSource: "tab",
+        chromeMediaSourceId: streamId,
+      },
+    },
+    video: false,
+  });
+  const track = stream.getAudioTracks()[0];
+  if (!track || track.readyState !== "live") {
+    stream.getTracks().forEach((streamTrack) => streamTrack.stop());
+    throw new Error(t("noTabAudioTrack"));
+  }
 
-  if (requestPermission) {
-    if (res.speakerSelectionAllowed === false) {
-      setStatus("error", t("speakerSelectionBlocked"));
-      return;
+  capturedTabStream = stream;
+  capturedTabAudioTrack = track;
+  track.addEventListener("ended", () => {
+    if (capturedTabAudioTrack === track) {
+      capturedTabAudioTrack = null;
+      capturedTabStream = null;
     }
-    const permissionError = String(res.permissionError || "").trim();
-    if (permissionError) {
-      setStatus("error", t("outputDevicesLimitedByPermission", { error: permissionError }));
-      return;
-    }
-    if (outputDevices.length <= 1) {
-      setStatus("error", t("outputDevicesLimitedNoPermission"));
-    }
+  });
+
+  await preserveCapturedTabPlayback(stream);
+  return track;
+}
+
+async function preserveCapturedTabPlayback(stream) {
+  closeTabAudioPlayback();
+  if (!AudioContextCtor) return;
+
+  tabAudioContext = new AudioContextCtor();
+  tabAudioSource = tabAudioContext.createMediaStreamSource(stream);
+  tabAudioSource.connect(tabAudioContext.destination);
+  if (tabAudioContext.state === "suspended") {
+    await tabAudioContext.resume().catch(() => {});
   }
 }
 
-function renderOutputDevices() {
-  let selected = state.outputSinkId || "";
-  els.outputDevice.innerHTML = "";
-
-  const defaultOpt = document.createElement("option");
-  defaultOpt.value = "";
-  defaultOpt.textContent = t("defaultOutputDevice");
-  els.outputDevice.append(defaultOpt);
-
-  for (const device of outputDevices) {
-    const opt = document.createElement("option");
-    opt.value = device.deviceId;
-    opt.textContent = device.label || `${t("outputPrefix")} ${device.deviceId.slice(0, 8)}`;
-    els.outputDevice.append(opt);
+function closeTabAudioPlayback() {
+  if (tabAudioSource) {
+    try {
+      tabAudioSource.disconnect();
+    } catch {
+      // no-op
+    }
+    tabAudioSource = null;
   }
-
-  if (selected) {
-    let match = outputDevices.find((device) => device.deviceId === selected);
-    // Device ids can rotate between sessions; fall back to matching by label.
-    if (!match && state.outputSinkLabel) {
-      match = outputDevices.find((device) => device.label === state.outputSinkLabel);
-      if (match) {
-        selected = match.deviceId;
-        state.outputSinkId = match.deviceId;
-        persistState();
-      }
-    }
-    // The remembered device may not be enumerated yet (devices not loaded or
-    // microphone permission not granted). Keep the selection instead of wiping it.
-    if (!match) {
-      const opt = document.createElement("option");
-      opt.value = selected;
-      opt.textContent = state.outputSinkLabel || t("selectedDevice");
-      els.outputDevice.append(opt);
-    }
-  }
-
-  els.outputDevice.value = selected;
-}
-
-async function applyOutputDeviceToCurrentTab() {
-  if (applyingTabSink) return;
-  applyingTabSink = true;
-  syncButtons();
-  try {
-    const sinkId = state.outputSinkId || "";
-    const res = await chrome.runtime.sendMessage({
-      type: "APPLY_TAB_OUTPUT_DEVICE",
-      sinkId,
-      tabId: TARGET_TAB_ID,
-    });
-    if (!res?.ok) throw new Error(res?.error || t("failedApplyOutputDevice"));
-
-    const label = sinkId ? t("selectedDevice") : t("defaultDevice");
-    const applied = Number(res.applied || 0);
-    const failed = Number(res.failed || 0);
-    if (applied > 0) {
-      const details =
-        failed > 0
-          ? t("appliedAndFailedDetails", { applied, failed })
-          : t("appliedElementsDetails", { applied });
-      setStatus("active", t("outputSwitched", { label, details }));
-    } else if (failed > 0) {
-      const err = res.firstError ? ` ${res.firstError}.` : "";
-      if (isSpeakerSelectionBlocked(res.firstError)) {
-        setStatus("error", t("speakerSelectionBlocked"));
-      } else {
-        setStatus("error", t("outputDeviceNotApplied", { error: err }));
-      }
-    } else {
-      setStatus("error", t("noPlayableMedia"));
-    }
-  } finally {
-    applyingTabSink = false;
-    syncButtons();
+  const ctx = tabAudioContext;
+  tabAudioContext = null;
+  if (ctx && ctx.state !== "closed") {
+    ctx.close().catch(() => {});
   }
 }
 
-function isSpeakerSelectionBlocked(errorText) {
-  const txt = String(errorText || "").toLowerCase();
-  if (!txt) return false;
-  return (
-    txt.includes("notallowederror") ||
-    txt.includes("speaker-selection") ||
-    txt.includes("permissions policy") ||
-    txt.includes("permission policy")
-  );
+function stopTabAudioCapture() {
+  const stream = capturedTabStream;
+  capturedTabStream = null;
+  capturedTabAudioTrack = null;
+  if (stream) {
+    stream.getTracks().forEach((track) => track.stop());
+  }
+  closeTabAudioPlayback();
+}
+
+function startRecognitionWithTabAudio() {
+  if (!capturedTabAudioTrack || capturedTabAudioTrack.readyState !== "live") {
+    throw new Error(t("noTabAudioTrack"));
+  }
+  recognition.start(capturedTabAudioTrack);
 }
 
 function getTargetTabIdFromUrl() {
@@ -794,6 +832,14 @@ function getTargetTabIdFromUrl() {
   }
 }
 
+function getTargetTabTitleFromUrl() {
+  try {
+    return (new URLSearchParams(location.search).get("tabTitle") || "").trim();
+  } catch {
+    return "";
+  }
+}
+
 function handleRecognitionStartError(err) {
   const msg = String(err?.message || err || "");
   const lower = msg.toLowerCase();
@@ -802,21 +848,10 @@ function handleRecognitionStartError(err) {
     return;
   }
   if (lower.includes("not-allowed") || lower.includes("permission")) {
-    showGrantAccessButton();
     setStatus("error", t("speechPermissionDenied"));
     return;
   }
   setStatus("error", t("cannotStartRecognition", { error: msg }));
-}
-
-async function openPermissionPage() {
-  try {
-    const res = await chrome.runtime.sendMessage({ type: "OPEN_MIC_PERMISSION_PAGE" });
-    if (!res?.ok) throw new Error(res?.error || t("failedOpenPermissionPage"));
-    setStatus("loading", t("permissionPageOpened"));
-  } catch (err) {
-    setStatus("error", t("cannotOpenPermissionPage", { error: err?.message || String(err) }));
-  }
 }
 
 function markRecognitionTextActivity() {
@@ -867,15 +902,18 @@ function silentRestartRecognition() {
 
 function restartRecognitionSoon(delayMs = 250, { silent = false } = {}) {
   if (!silent) setStatus("loading", t("reconnectingMic"));
-  setTimeout(() => {
+  setTimeout(async () => {
     if (!wantListening || listening || starting || !recognition) return;
     try {
       starting = true;
       if (silent) markRecognitionTextActivity();
+      await ensureTabAudioCapture();
       recognition.lang = state.lang;
-      recognition.start();
+      startRecognitionWithTabAudio();
     } catch (err) {
       starting = false;
+      wantListening = false;
+      stopTabAudioCapture();
       setStatus("error", t("reconnectFailed", { error: err?.message || String(err) }));
     }
     syncButtons();
@@ -889,7 +927,7 @@ function speechErrorMessage(code) {
     case "network":
       return t("speechServiceNetworkError");
     case "not-allowed":
-      return t("microphonePermissionDenied");
+      return t("tabAudioPermissionDenied");
     case "service-not-allowed":
       return t("speechServiceBlocked");
     case "no-speech":
@@ -899,16 +937,6 @@ function speechErrorMessage(code) {
     default:
       return t("speechRecognitionError", { code });
   }
-}
-
-function showGrantAccessButton() {
-  showGrantButton = true;
-  syncButtons();
-}
-
-function hideGrantAccessButton() {
-  showGrantButton = false;
-  syncButtons();
 }
 
 function setStatus(stateName, text) {
@@ -921,9 +949,6 @@ function syncButtons() {
   els.start.disabled = active;
   els.stop.disabled = !active;
   els.lang.disabled = starting;
-  els.outputDevice.disabled = applyingTabSink;
-  els.applyOutputDevice.disabled = applyingTabSink;
-  els.grantAccess.hidden = !showGrantButton;
 }
 
 function updateSessionsVisibility() {
@@ -971,31 +996,34 @@ function asText() {
 }
 
 function setLanguage(lang) {
-  if (lang !== "ru-RU" && lang !== "en-US") return;
+  if (!isSupportedRecognitionLanguage(lang)) return;
   state.lang = lang;
+  state.uiLang = getUiLanguageForRecognitionLang(lang);
   persistState();
+  applyInterfaceLanguage();
   if (recognition) recognition.lang = state.lang;
 
   if (listening && recognition) {
     interimText = "";
     renderTranscript();
-    setStatus("loading", t("switchingLanguage", { lang }));
+    setStatus("loading", t("switchingLanguage", { lang: getLanguageOption(lang).name }));
     wantListening = true;
     try {
       recognition.stop();
     } catch {
       // no-op
     }
+  } else if (!starting && !wantListening) {
+    setStatus("idle", t("ready"));
   }
 }
 
 async function boot() {
-  els.uiLang.value = state.uiLang;
+  renderLanguageOptions();
   els.lang.value = state.lang;
   applyInterfaceLanguage();
   renderSessions();
   renderTranscript();
-  await refreshOutputDevices({ requestPermission: false }).catch(() => {});
   syncButtons();
 
   if (!SpeechRecognitionCtor) {

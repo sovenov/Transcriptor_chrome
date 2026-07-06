@@ -11,18 +11,11 @@
       <div class="header-top">
         <h1>Transcriptor</h1>
         <div class="header-buttons">
-          <select id="uiLang" class="ui-lang" aria-label="Interface language">
-            <option value="ru">RU</option>
-            <option value="en">EN</option>
-          </select>
           <button id="start" type="button">Start</button>
           <button id="stop" type="button" disabled>Stop</button>
         </div>
       </div>
       <div id="status" class="status status--idle">Ready</div>
-      <button id="grantAccess" type="button" class="grant-access" hidden>
-        Allow microphone access
-      </button>
     </header>
 
     <section class="panel-controls">
@@ -48,21 +41,16 @@
         <div id="controlsBody" class="section-body">
           <div class="field-grid">
             <div class="field">
-              <label id="langLabel" for="lang">Language</label>
-              <select id="lang">
-                <option value="ru-RU">Russian (ru-RU)</option>
-                <option value="en-US">English (en-US)</option>
-              </select>
+              <label id="langLabel" for="lang">Recognition language</label>
+              <select id="lang"></select>
             </div>
             <div class="field">
-              <label id="outputDeviceLabel" for="outputDevice">Output device</label>
-              <select id="outputDevice"></select>
+              <span id="sourceLabel" class="field-label">Audio source</span>
+              <div id="sourceDescription" class="source-description">Current browser tab</div>
+              <div id="sourceHint" class="source-hint">
+                Open the site first, then launch the extension
+              </div>
             </div>
-          </div>
-
-          <div class="control-row">
-            <button id="refreshDevices" type="button">Refresh devices</button>
-            <button id="applyOutputDevice" type="button">Apply to current tab</button>
           </div>
         </div>
       </div>

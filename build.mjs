@@ -16,12 +16,12 @@ async function copyStatic() {
 }
 
 const buildOptions = {
-  entryPoints: ["src/background.js", "src/sidepanel.js", "src/mic-permission.js"],
+  entryPoints: ["src/background.js", "src/sidepanel.js"],
   outdir: OUT,
   bundle: true,
   format: "esm",
   platform: "browser",
-  target: "chrome120",
+  target: "chrome133",
   logLevel: "info",
   legalComments: "none",
 };
