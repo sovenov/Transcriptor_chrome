@@ -16,6 +16,9 @@
         </div>
       </div>
       <div id="status" class="status status--idle">Ready</div>
+      <button id="grantAccess" type="button" class="grant-access" hidden>
+        Allow microphone access
+      </button>
     </header>
 
     <section class="panel-controls">
@@ -45,12 +48,27 @@
               <select id="lang"></select>
             </div>
             <div class="field">
+              <label id="audioModeLabel" for="audioMode">Recognition source</label>
+              <select id="audioMode">
+                <option value="tab">Tab audio</option>
+                <option value="virtual-mic">Virtual microphone audio</option>
+              </select>
+            </div>
+            <div id="outputDeviceField" class="field" hidden>
+              <label id="outputDeviceLabel" for="outputDevice">Tab output device</label>
+              <select id="outputDevice"></select>
+            </div>
+            <div class="field field--wide">
               <span id="sourceLabel" class="field-label">Audio source</span>
               <div id="sourceDescription" class="source-description">Current browser tab</div>
               <div id="sourceHint" class="source-hint">
                 Open the site first, then launch the extension
               </div>
             </div>
+          </div>
+          <div id="outputActions" class="control-row" hidden>
+            <button id="refreshDevices" type="button">Refresh devices</button>
+            <button id="applyOutputDevice" type="button">Apply to current tab</button>
           </div>
         </div>
       </div>

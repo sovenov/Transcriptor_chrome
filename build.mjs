@@ -16,7 +16,7 @@ async function copyStatic() {
 }
 
 const buildOptions = {
-  entryPoints: ["src/background.js", "src/sidepanel.js"],
+  entryPoints: ["src/background.js", "src/sidepanel.js", "src/mic-permission.js"],
   outdir: OUT,
   bundle: true,
   format: "esm",

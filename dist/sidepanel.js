@@ -5,10 +5,18 @@ var els = {
   sessionsTitle: $("sessionsTitle"),
   inputTitle: $("inputTitle"),
   langLabel: $("langLabel"),
+  audioModeLabel: $("audioModeLabel"),
   sourceLabel: $("sourceLabel"),
   sourceDescription: $("sourceDescription"),
   sourceHint: $("sourceHint"),
   lang: $("lang"),
+  audioMode: $("audioMode"),
+  outputDeviceField: $("outputDeviceField"),
+  outputDeviceLabel: $("outputDeviceLabel"),
+  outputDevice: $("outputDevice"),
+  outputActions: $("outputActions"),
+  applyOutputDevice: $("applyOutputDevice"),
+  refreshDevices: $("refreshDevices"),
   start: $("start"),
   stop: $("stop"),
   output: $("output"),
@@ -17,6 +25,7 @@ var els = {
   exportTxt: $("exportTxt"),
   clear: $("clear"),
   storageUsage: $("storageUsage"),
+  grantAccess: $("grantAccess"),
   toggleSessions: $("toggleSessions"),
   sessionsBody: $("sessionsBody"),
   sessionTabs: $("sessionTabs"),
@@ -144,6 +153,9 @@ var EXTRA_LANGUAGE_OPTIONS = [
 ].sort((a, b) => a.short.localeCompare(b.short) || a.name.localeCompare(b.name));
 var LANGUAGE_OPTIONS = [...PRIORITY_LANGUAGE_OPTIONS, ...EXTRA_LANGUAGE_OPTIONS];
 var SUPPORTED_LANGUAGE_VALUES = new Set(LANGUAGE_OPTIONS.map((lang) => lang.value));
+var AUDIO_MODE_TAB = "tab";
+var AUDIO_MODE_VIRTUAL_MIC = "virtual-mic";
+var SUPPORTED_AUDIO_MODES = /* @__PURE__ */ new Set([AUDIO_MODE_TAB, AUDIO_MODE_VIRTUAL_MIC]);
 var UI_TEXT = {
   ru: {
     ready: "\u0413\u043E\u0442\u043E\u0432\u043E",
@@ -156,27 +168,44 @@ var UI_TEXT = {
     newSession: "\u041D\u043E\u0432\u0430\u044F \u0441\u0435\u0441\u0441\u0438\u044F",
     deleteSession: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0441\u0435\u0441\u0441\u0438\u044E",
     language: "\u042F\u0437\u044B\u043A \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044F",
+    audioMode: "\u0418\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044F",
+    tabAudioMode: "\u0417\u0432\u0443\u043A \u0441 \u0432\u043A\u043B\u0430\u0434\u043A\u0438",
+    virtualMicAudioMode: "\u0417\u0432\u0443\u043A \u0441 \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u043E\u0433\u043E \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0430",
     source: "\u0418\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u0430\u0443\u0434\u0438\u043E",
     tabAudioSource: "\u0422\u0435\u043A\u0443\u0449\u0430\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430",
     sourceHint: "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0441\u0430\u0439\u0442, \u0437\u0430\u0442\u0435\u043C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435",
+    virtualMicHint: "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u044B\u0439 \u0434\u0438\u043D\u0430\u043C\u0438\u043A, \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440 CABLE Input. Web Speech \u0431\u0443\u0434\u0435\u0442 \u0441\u043B\u0443\u0448\u0430\u0442\u044C \u0441\u043E\u043E\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0439 \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u044B\u0439 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D.",
+    outputDevice: "\u0412\u044B\u0445\u043E\u0434\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0432\u043A\u043B\u0430\u0434\u043A\u0438",
+    applyToCurrentTab: "\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0435",
+    refreshDevices: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+    allowMicrophoneAccess: "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0443",
     sessionBase: "\u0421\u0435\u0441\u0441\u0438\u044F",
     copy: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
     exportTxt: "\u042D\u043A\u0441\u043F\u043E\u0440\u0442 .txt",
     clear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C",
     listeningToMic: "\u0421\u043B\u0443\u0448\u0430\u044E \u0437\u0432\u0443\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438...",
+    listeningToVirtualMic: "\u0421\u043B\u0443\u0448\u0430\u044E \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u044B\u0439 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D...",
     speechDetected: "\u0420\u0435\u0447\u044C \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u0430...",
     micAccessBlocked: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0437\u0432\u0443\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043D\u0443\u0436\u043D\u0443\u044E \u0432\u043A\u043B\u0430\u0434\u043A\u0443 \u0447\u0435\u0440\u0435\u0437 \u043A\u043D\u043E\u043F\u043A\u0443 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u044F \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0441\u043D\u043E\u0432\u0430.",
+    micAccessBlockedVirtual: "\u0414\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0443 \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 '\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0443' \u0438 \u0440\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u0435\u0433\u043E \u043D\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.",
     stopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E",
     webSpeechUnavailable: "Web Speech API \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.",
     startingRecognition: "\u0417\u0430\u0445\u0432\u0430\u0442\u044B\u0432\u0430\u044E \u0437\u0432\u0443\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438...",
+    startingRecognitionVirtual: "\u0417\u0430\u043F\u0443\u0441\u043A\u0430\u044E \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u0435 \u0447\u0435\u0440\u0435\u0437 \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u044B\u0439 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D...",
+    cannotApplyOutputDevice: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0432\u044B\u0445\u043E\u0434\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E: {error}",
+    cannotRefreshOutputDevices: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430: {error}",
     switchingLanguage: "\u041F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u044E \u044F\u0437\u044B\u043A \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044F \u043D\u0430 {lang}...",
     speechPermissionDenied: "\u0414\u043E\u0441\u0442\u0443\u043F \u043A \u0437\u0430\u0445\u0432\u0430\u0442\u0443 \u0438\u043B\u0438 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044E \u0437\u0432\u0443\u043A\u0430 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D.",
+    speechPermissionDeniedVirtual: "\u0414\u043E\u0441\u0442\u0443\u043F \u043A \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044E \u0440\u0435\u0447\u0438 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 '\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0443' \u0438 \u0440\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u0435\u0433\u043E \u043D\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.",
     cannotStartRecognition: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u0435 \u0440\u0435\u0447\u0438: {error}",
     reconnectingMic: "\u041F\u0435\u0440\u0435\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u044E \u0437\u0432\u0443\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438...",
+    reconnectingVirtualMic: "\u041F\u0435\u0440\u0435\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u044E \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u044B\u0439 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D...",
     reconnectFailed: "\u041F\u0435\u0440\u0435\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C: {error}",
     noMicrophoneDetected: "\u0417\u0432\u0443\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D.",
+    noVirtualMicrophoneDetected: "\u041C\u0438\u043A\u0440\u043E\u0444\u043E\u043D \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D.",
     speechServiceNetworkError: "\u0421\u0435\u0442\u0435\u0432\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0435\u0440\u0432\u0438\u0441\u0430 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044F.",
     tabAudioPermissionDenied: "\u0414\u043E\u0441\u0442\u0443\u043F \u043A \u0437\u0432\u0443\u043A\u0443 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D.",
+    microphonePermissionDenied: "\u0414\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0443 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D.",
     speechServiceBlocked: "\u0421\u0435\u0440\u0432\u0438\u0441 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u044F \u0440\u0435\u0447\u0438 \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D.",
     noSpeechDetected: "\u0420\u0435\u0447\u044C \u043D\u0435 \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u0430.",
     recognitionAborted: "\u0420\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0432\u0430\u043D\u0438\u0435 \u043F\u0440\u0435\u0440\u0432\u0430\u043D\u043E.",
@@ -186,7 +215,24 @@ var UI_TEXT = {
     initializationFailed: "\u041E\u0448\u0438\u0431\u043A\u0430 \u0438\u043D\u0438\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u0438: {error}",
     tabCaptureUnavailable: "\u0417\u0430\u0445\u0432\u0430\u0442 \u0430\u0443\u0434\u0438\u043E \u0432\u043A\u043B\u0430\u0434\u043A\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.",
     noTargetTab: "\u041D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0432\u043A\u043B\u0430\u0434\u043A\u0430-\u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u043D\u0430 \u043D\u0443\u0436\u043D\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.",
-    noTabAudioTrack: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0430\u0443\u0434\u0438\u043E\u0442\u0440\u0435\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438."
+    noTabAudioTrack: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0430\u0443\u0434\u0438\u043E\u0442\u0440\u0435\u043A \u0432\u043A\u043B\u0430\u0434\u043A\u0438.",
+    failedReadOutputDevices: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A \u0432\u044B\u0445\u043E\u0434\u043D\u044B\u0445 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432.",
+    outputDevicesLimitedByPermission: "\u0421\u043F\u0438\u0441\u043E\u043A \u0432\u044B\u0445\u043E\u0434\u043E\u0432 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D: {error}. \u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D \u0434\u043B\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0438 \u0438 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043F\u0438\u0441\u043E\u043A.",
+    outputDevicesLimitedNoPermission: "\u0421\u043F\u0438\u0441\u043E\u043A \u0432\u044B\u0445\u043E\u0434\u043E\u0432 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D. \u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D \u0434\u043B\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0438 \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430.",
+    speakerSelectionBlocked: "\u0421\u0430\u0439\u0442 \u0431\u043B\u043E\u043A\u0438\u0440\u0443\u0435\u0442 speaker-selection. \u041D\u0430 \u044D\u0442\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u043F\u0440\u0438\u043D\u0443\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0434\u0438\u043D\u0430\u043C\u0438\u043A.",
+    selectedDevice: "\u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E",
+    defaultDevice: "\u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E",
+    defaultOutputDevice: "\u0423\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0432\u044B\u0432\u043E\u0434\u0430 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E",
+    outputPrefix: "\u0412\u044B\u0445\u043E\u0434",
+    outputSwitched: "\u0412\u044B\u0432\u043E\u0434 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0435\u043D \u043D\u0430 {label}{details}.",
+    outputDeviceNotApplied: "\u0412\u044B\u0445\u043E\u0434\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u043E \u043D\u0430 \u044D\u0442\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.{error}",
+    noPlayableMedia: "\u041D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u043C\u044B\u0445 \u0430\u0443\u0434\u0438\u043E/\u0432\u0438\u0434\u0435\u043E \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u043E\u0432. \u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043C\u0435\u0434\u0438\u0430 \u043D\u0430 \u0432\u043A\u043B\u0430\u0434\u043A\u0435 \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0441\u043D\u043E\u0432\u0430.",
+    failedApplyOutputDevice: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0432\u044B\u0445\u043E\u0434\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E.",
+    appliedAndFailedDetails: " ({applied} \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u043E, {failed} \u0441 \u043E\u0448\u0438\u0431\u043A\u043E\u0439)",
+    appliedElementsDetails: " ({applied} \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u043E\u0432)",
+    failedOpenPermissionPage: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0439.",
+    permissionPageOpened: "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0439 \u043E\u0442\u043A\u0440\u044B\u0442\u0430. \u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D \u0438 \u0432\u0435\u0440\u043D\u0438\u0442\u0435\u0441\u044C.",
+    cannotOpenPermissionPage: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0439: {error}"
   },
   en: {
     ready: "Ready",
@@ -199,27 +245,44 @@ var UI_TEXT = {
     newSession: "New session",
     deleteSession: "Delete session",
     language: "Recognition language",
+    audioMode: "Recognition source",
+    tabAudioMode: "Tab audio",
+    virtualMicAudioMode: "Virtual microphone audio",
     source: "Audio source",
     tabAudioSource: "Current browser tab",
     sourceHint: "Open the site first, then launch the extension",
+    virtualMicHint: "Select a virtual speaker, for example CABLE Input. Web Speech will listen to the matching virtual microphone.",
+    outputDevice: "Tab output device",
+    applyToCurrentTab: "Apply to tab",
+    refreshDevices: "Refresh devices",
+    allowMicrophoneAccess: "Allow microphone access",
     sessionBase: "Session",
     copy: "Copy",
     exportTxt: "Export .txt",
     clear: "Clear",
     listeningToMic: "Listening to tab audio...",
+    listeningToVirtualMic: "Listening to virtual microphone...",
     speechDetected: "Speech detected...",
     micAccessBlocked: "Cannot capture tab audio. Open the source tab through the extension button and try again.",
+    micAccessBlockedVirtual: "Microphone access is blocked. Click 'Allow microphone access' and allow it in the opened tab.",
     stopped: "Stopped",
     webSpeechUnavailable: "Web Speech API is not available in this browser.",
     startingRecognition: "Capturing tab audio...",
+    startingRecognitionVirtual: "Starting recognition through virtual microphone...",
+    cannotApplyOutputDevice: "Cannot apply output device: {error}",
+    cannotRefreshOutputDevices: "Cannot refresh output devices: {error}",
     switchingLanguage: "Switching language to {lang}...",
     speechPermissionDenied: "Tab audio capture or speech recognition permission was denied.",
+    speechPermissionDeniedVirtual: "Speech recognition permission denied. Click 'Allow microphone access' and allow it in the opened tab.",
     cannotStartRecognition: "Cannot start speech recognition: {error}",
     reconnectingMic: "Reconnecting tab audio...",
+    reconnectingVirtualMic: "Reconnecting virtual microphone...",
     reconnectFailed: "Reconnect failed: {error}",
     noMicrophoneDetected: "Tab audio is unavailable.",
+    noVirtualMicrophoneDetected: "No microphone detected.",
     speechServiceNetworkError: "Speech service network error.",
     tabAudioPermissionDenied: "Tab audio permission denied.",
+    microphonePermissionDenied: "Microphone permission denied.",
     speechServiceBlocked: "Speech recognition service is blocked.",
     noSpeechDetected: "No speech detected.",
     recognitionAborted: "Recognition aborted.",
@@ -229,7 +292,24 @@ var UI_TEXT = {
     initializationFailed: "Initialization failed: {error}",
     tabCaptureUnavailable: "Tab audio capture is not available in this browser.",
     noTargetTab: "No source tab found. Open the extension from the tab you want to transcribe.",
-    noTabAudioTrack: "Could not get an audio track from the tab."
+    noTabAudioTrack: "Could not get an audio track from the tab.",
+    failedReadOutputDevices: "Failed to read output devices.",
+    outputDevicesLimitedByPermission: "Output list is limited: {error}. Allow microphone for this tab and refresh devices.",
+    outputDevicesLimitedNoPermission: "Output list is limited. Allow microphone for this tab and click Refresh devices.",
+    speakerSelectionBlocked: "This site blocks speaker-selection, so forcing output device on this tab is not possible.",
+    selectedDevice: "selected device",
+    defaultDevice: "default device",
+    defaultOutputDevice: "Default output device",
+    outputPrefix: "Output",
+    outputSwitched: "Output switched to {label}{details}.",
+    outputDeviceNotApplied: "Output device was not applied on this tab.{error}",
+    noPlayableMedia: "No playable audio/video elements found. Start media on the tab, then click Apply again.",
+    failedApplyOutputDevice: "Failed to apply output device.",
+    appliedAndFailedDetails: " ({applied} applied, {failed} failed)",
+    appliedElementsDetails: " ({applied} elements)",
+    failedOpenPermissionPage: "Failed to open permission page.",
+    permissionPageOpened: "Permission page opened. Allow microphone there, then return.",
+    cannotOpenPermissionPage: "Cannot open permission page: {error}"
   }
 };
 var recognition = null;
@@ -240,6 +320,9 @@ var recognitionIdleTimer = null;
 var lastRecognitionTextAt = 0;
 var silentRestartPending = false;
 var showingStorageOverflowAlert = false;
+var showGrantButton = false;
+var outputDevices = [];
+var applyingTabSink = false;
 var capturedTabStream = null;
 var capturedTabAudioTrack = null;
 var tabAudioContext = null;
@@ -269,6 +352,9 @@ function isSupportedRecognitionLanguage(lang) {
 function getLanguageOption(lang) {
   return LANGUAGE_OPTIONS.find((option) => option.value === lang) || LANGUAGE_OPTIONS[0];
 }
+function isVirtualMicMode() {
+  return state.audioMode === AUDIO_MODE_VIRTUAL_MIC;
+}
 function getSourceDisplayName() {
   return TARGET_TAB_TITLE || t("tabAudioSource");
 }
@@ -292,15 +378,30 @@ function applyInterfaceLanguage() {
   els.newSession.textContent = t("newSession");
   els.deleteSession.textContent = t("deleteSession");
   els.langLabel.textContent = t("language");
+  els.audioModeLabel.textContent = t("audioMode");
+  const tabModeOpt = els.audioMode.querySelector(`option[value="${AUDIO_MODE_TAB}"]`);
+  const virtualModeOpt = els.audioMode.querySelector(
+    `option[value="${AUDIO_MODE_VIRTUAL_MIC}"]`
+  );
+  if (tabModeOpt) tabModeOpt.textContent = t("tabAudioMode");
+  if (virtualModeOpt) virtualModeOpt.textContent = t("virtualMicAudioMode");
+  els.outputDeviceLabel.textContent = t("outputDevice");
+  els.applyOutputDevice.textContent = t("applyToCurrentTab");
+  els.refreshDevices.textContent = t("refreshDevices");
+  els.grantAccess.textContent = t("allowMicrophoneAccess");
   els.sourceLabel.textContent = t("source");
   els.sourceDescription.textContent = getSourceDisplayName();
   els.sourceDescription.title = getSourceDisplayName();
-  els.sourceHint.textContent = t("sourceHint");
+  els.sourceHint.textContent = isVirtualMicMode() ? t("virtualMicHint") : t("sourceHint");
   els.copy.textContent = t("copy");
   els.exportTxt.textContent = t("exportTxt");
   els.clear.textContent = t("clear");
+  els.audioMode.value = state.audioMode;
+  els.outputDeviceField.hidden = !isVirtualMicMode();
+  els.outputActions.hidden = !isVirtualMicMode();
   updateSessionsVisibility();
   updateControlsVisibility();
+  renderOutputDevices();
   updateStorageUsage();
 }
 els.start.addEventListener("click", () => {
@@ -333,6 +434,31 @@ els.exportTxt.addEventListener("click", () => {
 els.lang.addEventListener("change", () => {
   setLanguage(els.lang.value);
 });
+els.audioMode.addEventListener("change", () => {
+  setAudioMode(els.audioMode.value);
+});
+els.outputDevice.addEventListener("change", () => {
+  state.outputSinkId = els.outputDevice.value;
+  const selectedOption = els.outputDevice.selectedOptions[0];
+  state.outputSinkLabel = state.outputSinkId ? selectedOption?.textContent || "" : "";
+  persistState();
+  applyOutputDeviceToCurrentTab().catch((err) => {
+    setStatus("error", t("cannotApplyOutputDevice", { error: err?.message || String(err) }));
+  });
+});
+els.applyOutputDevice.addEventListener("click", () => {
+  applyOutputDeviceToCurrentTab().catch((err) => {
+    setStatus("error", t("cannotApplyOutputDevice", { error: err?.message || String(err) }));
+  });
+});
+els.refreshDevices.addEventListener("click", () => {
+  refreshOutputDevices({ requestPermission: true }).catch((err) => {
+    setStatus("error", t("cannotRefreshOutputDevices", { error: err?.message || String(err) }));
+  });
+});
+els.grantAccess.addEventListener("click", () => {
+  openPermissionPage();
+});
 els.newSession.addEventListener("click", () => {
   createSession();
 });
@@ -348,6 +474,11 @@ els.toggleControls.addEventListener("click", () => {
   state.controlsVisible = !state.controlsVisible;
   persistState();
   updateControlsVisibility();
+});
+navigator.mediaDevices?.addEventListener?.("devicechange", () => {
+  if (!isVirtualMicMode()) return;
+  refreshOutputDevices({ requestPermission: false }).catch(() => {
+  });
 });
 function loadState() {
   try {
@@ -370,8 +501,9 @@ function ensureStateShape() {
   state.sessions = Array.isArray(state.sessions) ? state.sessions : [];
   state.lang = isSupportedRecognitionLanguage(state.lang) ? state.lang : getDefaultRecognitionLanguage();
   state.uiLang = getUiLanguageForRecognitionLang(state.lang);
-  delete state.outputSinkId;
-  delete state.outputSinkLabel;
+  state.audioMode = SUPPORTED_AUDIO_MODES.has(state.audioMode) ? state.audioMode : AUDIO_MODE_TAB;
+  state.outputSinkId = typeof state.outputSinkId === "string" ? state.outputSinkId : "";
+  state.outputSinkLabel = typeof state.outputSinkLabel === "string" ? state.outputSinkLabel : "";
   delete state.settingsVisible;
   delete state.llmEndpoint;
   delete state.llmModel;
@@ -515,8 +647,9 @@ function createRecognition() {
   rec.onstart = () => {
     starting = false;
     listening = true;
+    hideGrantAccessButton();
     markRecognitionTextActivity();
-    setStatus("active", t("listeningToMic"));
+    setStatus("active", isVirtualMicMode() ? t("listeningToVirtualMic") : t("listeningToMic"));
     syncButtons();
   };
   rec.onaudiostart = () => {
@@ -571,7 +704,7 @@ function createRecognition() {
       return;
     }
     if (event.error === "no-speech") {
-      setStatus("active", t("listeningToMic"));
+      setStatus("active", isVirtualMicMode() ? t("listeningToVirtualMic") : t("listeningToMic"));
       return;
     }
     if (event.error === "not-allowed" || event.error === "service-not-allowed") {
@@ -579,7 +712,8 @@ function createRecognition() {
       starting = false;
       listening = false;
       stopTabAudioCapture();
-      setStatus("error", t("micAccessBlocked"));
+      if (isVirtualMicMode()) showGrantAccessButton();
+      setStatus("error", isVirtualMicMode() ? t("micAccessBlockedVirtual") : t("micAccessBlocked"));
     } else {
       setStatus("error", speechErrorMessage(event.error));
     }
@@ -621,7 +755,10 @@ async function startListening() {
   starting = true;
   markRecognitionTextActivity();
   syncButtons();
-  setStatus("loading", t("startingRecognition"));
+  setStatus(
+    "loading",
+    isVirtualMicMode() ? t("startingRecognitionVirtual") : t("startingRecognition")
+  );
   try {
     if (!wantListening) {
       starting = false;
@@ -630,8 +767,12 @@ async function startListening() {
     }
     if (!recognition) recognition = createRecognition();
     recognition.lang = state.lang;
-    await ensureTabAudioCapture();
-    startRecognitionWithTabAudio();
+    if (isVirtualMicMode()) {
+      await startRecognitionWithVirtualMic();
+    } else {
+      await ensureTabAudioCapture();
+      startRecognitionWithTabAudio();
+    }
   } catch (err) {
     starting = false;
     wantListening = false;
@@ -737,6 +878,108 @@ function startRecognitionWithTabAudio() {
   }
   recognition.start(capturedTabAudioTrack);
 }
+async function startRecognitionWithVirtualMic() {
+  stopTabAudioCapture();
+  await applyOutputDeviceToCurrentTab({ quiet: true });
+  recognition.start();
+  refreshOutputDevices({ requestPermission: false }).catch(() => {
+  });
+}
+async function refreshOutputDevices({ requestPermission }) {
+  const res = await chrome.runtime.sendMessage({
+    type: "GET_TAB_OUTPUT_DEVICES",
+    requestPermission: Boolean(requestPermission),
+    tabId: TARGET_TAB_ID
+  });
+  if (!res?.ok) throw new Error(res?.error || t("failedReadOutputDevices"));
+  outputDevices = Array.isArray(res.devices) ? res.devices : [];
+  renderOutputDevices();
+  if (requestPermission) {
+    if (res.speakerSelectionAllowed === false) {
+      setStatus("error", t("speakerSelectionBlocked"));
+      return;
+    }
+    const permissionError = String(res.permissionError || "").trim();
+    if (permissionError) {
+      setStatus("error", t("outputDevicesLimitedByPermission", { error: permissionError }));
+      return;
+    }
+    if (outputDevices.length <= 1) {
+      setStatus("error", t("outputDevicesLimitedNoPermission"));
+    }
+  }
+}
+function renderOutputDevices() {
+  let selected = state.outputSinkId || "";
+  els.outputDevice.innerHTML = "";
+  const defaultOpt = document.createElement("option");
+  defaultOpt.value = "";
+  defaultOpt.textContent = t("defaultOutputDevice");
+  els.outputDevice.append(defaultOpt);
+  for (const device of outputDevices) {
+    const opt = document.createElement("option");
+    opt.value = device.deviceId;
+    opt.textContent = device.label || `${t("outputPrefix")} ${device.deviceId.slice(0, 8)}`;
+    els.outputDevice.append(opt);
+  }
+  if (selected) {
+    let match = outputDevices.find((device) => device.deviceId === selected);
+    if (!match && state.outputSinkLabel) {
+      match = outputDevices.find((device) => device.label === state.outputSinkLabel);
+      if (match) {
+        selected = match.deviceId;
+        state.outputSinkId = match.deviceId;
+        persistState();
+      }
+    }
+    if (!match) {
+      const opt = document.createElement("option");
+      opt.value = selected;
+      opt.textContent = state.outputSinkLabel || t("selectedDevice");
+      els.outputDevice.append(opt);
+    }
+  }
+  els.outputDevice.value = selected;
+}
+async function applyOutputDeviceToCurrentTab({ quiet = false } = {}) {
+  if (applyingTabSink) return;
+  applyingTabSink = true;
+  syncButtons();
+  try {
+    const sinkId = state.outputSinkId || "";
+    const res = await chrome.runtime.sendMessage({
+      type: "APPLY_TAB_OUTPUT_DEVICE",
+      sinkId,
+      tabId: TARGET_TAB_ID
+    });
+    if (!res?.ok) throw new Error(res?.error || t("failedApplyOutputDevice"));
+    const applied = Number(res.applied || 0);
+    const failed = Number(res.failed || 0);
+    if (quiet) return;
+    const label = sinkId ? t("selectedDevice") : t("defaultDevice");
+    if (applied > 0) {
+      const details = failed > 0 ? t("appliedAndFailedDetails", { applied, failed }) : t("appliedElementsDetails", { applied });
+      setStatus("active", t("outputSwitched", { label, details }));
+    } else if (failed > 0) {
+      const err = res.firstError ? ` ${res.firstError}.` : "";
+      if (isSpeakerSelectionBlocked(res.firstError)) {
+        setStatus("error", t("speakerSelectionBlocked"));
+      } else {
+        setStatus("error", t("outputDeviceNotApplied", { error: err }));
+      }
+    } else {
+      setStatus("error", t("noPlayableMedia"));
+    }
+  } finally {
+    applyingTabSink = false;
+    syncButtons();
+  }
+}
+function isSpeakerSelectionBlocked(errorText) {
+  const txt = String(errorText || "").toLowerCase();
+  if (!txt) return false;
+  return txt.includes("notallowederror") || txt.includes("speaker-selection") || txt.includes("permissions policy") || txt.includes("permission policy");
+}
 function getTargetTabIdFromUrl() {
   try {
     const tabId = Number(new URLSearchParams(location.search).get("tabId"));
@@ -756,11 +999,15 @@ function handleRecognitionStartError(err) {
   const msg = String(err?.message || err || "");
   const lower = msg.toLowerCase();
   if (lower.includes("no-speech")) {
-    setStatus("active", t("listeningToMic"));
+    setStatus("active", isVirtualMicMode() ? t("listeningToVirtualMic") : t("listeningToMic"));
     return;
   }
   if (lower.includes("not-allowed") || lower.includes("permission")) {
-    setStatus("error", t("speechPermissionDenied"));
+    if (isVirtualMicMode()) showGrantAccessButton();
+    setStatus(
+      "error",
+      isVirtualMicMode() ? t("speechPermissionDeniedVirtual") : t("speechPermissionDenied")
+    );
     return;
   }
   setStatus("error", t("cannotStartRecognition", { error: msg }));
@@ -805,15 +1052,21 @@ function silentRestartRecognition() {
   }
 }
 function restartRecognitionSoon(delayMs = 250, { silent = false } = {}) {
-  if (!silent) setStatus("loading", t("reconnectingMic"));
+  if (!silent) {
+    setStatus("loading", isVirtualMicMode() ? t("reconnectingVirtualMic") : t("reconnectingMic"));
+  }
   setTimeout(async () => {
     if (!wantListening || listening || starting || !recognition) return;
     try {
       starting = true;
       if (silent) markRecognitionTextActivity();
-      await ensureTabAudioCapture();
       recognition.lang = state.lang;
-      startRecognitionWithTabAudio();
+      if (isVirtualMicMode()) {
+        await startRecognitionWithVirtualMic();
+      } else {
+        await ensureTabAudioCapture();
+        startRecognitionWithTabAudio();
+      }
     } catch (err) {
       starting = false;
       wantListening = false;
@@ -826,11 +1079,11 @@ function restartRecognitionSoon(delayMs = 250, { silent = false } = {}) {
 function speechErrorMessage(code) {
   switch (code) {
     case "audio-capture":
-      return t("noMicrophoneDetected");
+      return isVirtualMicMode() ? t("noVirtualMicrophoneDetected") : t("noMicrophoneDetected");
     case "network":
       return t("speechServiceNetworkError");
     case "not-allowed":
-      return t("tabAudioPermissionDenied");
+      return isVirtualMicMode() ? t("microphonePermissionDenied") : t("tabAudioPermissionDenied");
     case "service-not-allowed":
       return t("speechServiceBlocked");
     case "no-speech":
@@ -839,6 +1092,23 @@ function speechErrorMessage(code) {
       return t("recognitionAborted");
     default:
       return t("speechRecognitionError", { code });
+  }
+}
+function showGrantAccessButton() {
+  showGrantButton = true;
+  syncButtons();
+}
+function hideGrantAccessButton() {
+  showGrantButton = false;
+  syncButtons();
+}
+async function openPermissionPage() {
+  try {
+    const res = await chrome.runtime.sendMessage({ type: "OPEN_MIC_PERMISSION_PAGE" });
+    if (!res?.ok) throw new Error(res?.error || t("failedOpenPermissionPage"));
+    setStatus("loading", t("permissionPageOpened"));
+  } catch (err) {
+    setStatus("error", t("cannotOpenPermissionPage", { error: err?.message || String(err) }));
   }
 }
 function setStatus(stateName, text) {
@@ -850,6 +1120,11 @@ function syncButtons() {
   els.start.disabled = active;
   els.stop.disabled = !active;
   els.lang.disabled = starting;
+  els.audioMode.disabled = active;
+  els.outputDevice.disabled = applyingTabSink || active;
+  els.applyOutputDevice.disabled = applyingTabSink || active;
+  els.refreshDevices.disabled = applyingTabSink || active;
+  els.grantAccess.hidden = !showGrantButton || !isVirtualMicMode();
 }
 function updateSessionsVisibility() {
   const visible = Boolean(state.sessionsVisible);
@@ -909,12 +1184,35 @@ function setLanguage(lang) {
     setStatus("idle", t("ready"));
   }
 }
+function setAudioMode(mode) {
+  if (!SUPPORTED_AUDIO_MODES.has(mode) || state.audioMode === mode) return;
+  state.audioMode = mode;
+  hideGrantAccessButton();
+  if (mode === AUDIO_MODE_VIRTUAL_MIC) {
+    stopTabAudioCapture();
+  }
+  persistState();
+  applyInterfaceLanguage();
+  if (mode === AUDIO_MODE_VIRTUAL_MIC) {
+    refreshOutputDevices({ requestPermission: false }).catch(() => {
+    });
+  }
+  if (!starting && !wantListening) {
+    setStatus("idle", t("ready"));
+  }
+  syncButtons();
+}
 async function boot() {
   renderLanguageOptions();
   els.lang.value = state.lang;
+  els.audioMode.value = state.audioMode;
   applyInterfaceLanguage();
   renderSessions();
   renderTranscript();
+  if (isVirtualMicMode()) {
+    await refreshOutputDevices({ requestPermission: false }).catch(() => {
+    });
+  }
   syncButtons();
   if (!SpeechRecognitionCtor) {
     setStatus("error", t("webSpeechUnavailable"));

@@ -18,6 +18,7 @@ The extension recognizes speech and shows the transcript in a separate extension
 
 - Opens a separate extension window from the extension action button.
 - Captures audio directly from the browser tab opened through the extension action.
+- Optionally supports a virtual-microphone workflow through a selected tab output device.
 - Creates transcript lines by pause segmentation (1.5s silence threshold).
 - Shows live interim text and finalized transcript lines.
 - Stores sessions and settings in `localStorage`.
@@ -27,7 +28,7 @@ The extension recognizes speech and shows the transcript in a separate extension
 
 ## How to transcribe current tab audio
 
-The extension captures audio from the source browser tab with `chrome.tabCapture` and sends that audio track directly to `SpeechRecognition.start(audioTrack)`. No VB-CABLE or virtual microphone setup is required.
+By default, the extension captures audio from the source browser tab with `chrome.tabCapture` and sends that audio track directly to `SpeechRecognition.start(audioTrack)`. No VB-CABLE or virtual microphone setup is required for this mode.
 
 1. Open the browser tab that plays the audio you want to transcribe.
 2. Click the Transcriptor extension action button.
@@ -35,6 +36,12 @@ The extension captures audio from the source browser tab with `chrome.tabCapture
 4. Press `Start`.
 
 Result: tab audio → captured audio track → Web Speech API → text in the extension window. The extension also plays the captured tab audio back locally so you can continue hearing it.
+
+## Optional virtual microphone mode
+
+If direct tab-audio recognition is not suitable, choose "Virtual microphone audio" in the extension. Then select a virtual speaker such as "CABLE Input" as the tab output device. In that mode the flow is:
+
+tab audio → virtual speaker → matching virtual microphone → Web Speech API → text.
 
 ## Zoom, Kontur Talk, Yandex Telemost, Google Meet
 

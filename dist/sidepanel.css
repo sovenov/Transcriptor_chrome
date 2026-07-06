@@ -71,6 +71,12 @@ h1 {
 .status--error { color: var(--accent-stop); }
 .status--loading { color: var(--accent); }
 
+.grant-access {
+  margin-top: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
 .panel-controls {
   padding: 10px 14px;
   border-bottom: 1px solid var(--border);
@@ -155,6 +161,10 @@ h1 {
   min-width: 0;
 }
 
+.field--wide {
+  grid-column: 1 / -1;
+}
+
 .field label,
 .field-label {
   font-size: 12px;
@@ -196,6 +206,19 @@ select {
 .buttons {
   display: flex;
   gap: 8px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.control-row > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 button {
