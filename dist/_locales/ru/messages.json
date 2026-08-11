@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Transcriptor: live транскриптор аудио в текст бесплатно"
+    "message": "Transcriptor: live транскриптор аудио в текст бесплатно. Транскрипция."
   },
   "extDescription": {
-    "message": "Преобразование аудио с вкладки браузера в текст через Web Speech API. Полностью бесплатно!"
+    "message": "Транскрипция аудио в текст через Web Speech API. Полностью бесплатно!"
   },
   "actionOpenPanel": {
     "message": "Открыть Transcriptor"

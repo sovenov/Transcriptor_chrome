@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Transcriptor: live audio to text FREE"
+    "message": "Transcriptor: live audio to text FREE. Transcription."
   },
   "extDescription": {
-    "message": "Convert browser tab audio to text via the Web Speech API. Completely free!"
+    "message": "Convert audio to text via the Web Speech API. Completely free!"
   },
   "actionOpenPanel": {
     "message": "Open Transcriptor"
