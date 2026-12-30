@@ -20,20 +20,30 @@ for (const element of document.querySelectorAll("[data-title]")) {
 
 const defaultLanguage = bundledPack.languages.find(l => l.code === locale.split("-")[0])?.tag || "en-US";
 
-function loadState() {
+async function loadState() {
   try {
-    return JSON.parse(localStorage.getItem(storageKey));
+    const legacy = localStorage.getItem(storageKey);
+    const result = await chrome.runtime.sendMessage({ type: "history-read", legacy });
+    if (!result?.ok) throw new Error("Unreadable history");
+    const stored = JSON.parse(result.value);
+    if (legacy !== null) {
+      if (result.value !== legacy || localStorage.getItem(storageKey) !== legacy) {
+        throw new Error("The previous history changed");
+      }
+      localStorage.removeItem(storageKey);
+    }
+    return stored;
   } catch {
-    // Don't silently overwrite unreadable history.
-    $("status").textContent = t("storageError");
-    $("start").disabled = true;
-    throw new Error("Could not read saved Transcriptor history");
+    // Never start an empty session over an unreadable or conflicting history.
+    status("historyError", "error");
+    document.querySelectorAll("button, select, input").forEach(control => { control.disabled = true; });
+    throw new Error("Could not load Transcriptor history");
   }
 }
 
 // Load only the installed IDs before restoring a previously selected language.
 const installed = await installedPackIds(githubCatalog.packs).catch(() => new Set());
-const state = restore(loadState(), defaultLanguage, t("session"), installed);
+const state = restore(await loadState(), defaultLanguage, t("session"), installed);
 let languages;
 const selectedLanguage = () => languages.find(language => language.tag === state.lang);
 
@@ -66,20 +76,21 @@ function notice(key) {
   $("notice").textContent = key ? t(key) : "";
 }
 
-function save() {
+let saveVersion = 0;
+async function save() {
+  const version = ++saveVersion;
   const value = JSON.stringify(state);
   usedBytes = 2 * (storageKey.length + value.length);
   $("storageUsage").textContent = t("history") + " · " + (usedBytes / 1048576).toFixed(2) + " / 5 " + t("unit");
-  try {
-    localStorage.setItem(storageKey, value);
-    if ($("notice").textContent === t("storageError")) notice();
-    unsaved = false;
-  } catch {
-    unsaved = true;
-  }
+  syncButtons();
+  const result = await chrome.runtime.sendMessage({ type: "history-write", value }).catch(() => null);
+  if (version !== saveVersion) return;
+  unsaved = !result?.ok;
   if (unsaved || usedBytes >= limitBytes - 8192) {
     notice("storageError");
     recording?.stop();
+  } else if ($("notice").textContent === t("storageError")) {
+    notice();
   }
   syncButtons();
 }

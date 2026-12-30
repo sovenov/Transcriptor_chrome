@@ -7,13 +7,15 @@ import { downloadPack } from "../public/pack-download.js";
 import { verifyPack } from "../public/pack-store.js";
 import { restore } from "../public/state.js";
 
-const { repository, revision, directory, upstream, packs } = githubCatalog;
+const { repository, revision, directory, packs } = githubCatalog;
 const base = `https://raw.githubusercontent.com/${repository}/${revision}/${directory}/`;
 
-test("only pinned GitHub model directories are allowed in addition to local assets", async () => {
+test("only the pinned Transcriptor GitHub directory is allowed in addition to local assets", async () => {
   const manifest = JSON.parse(await readFile("public/manifest.json", "utf8"));
   const policy = manifest.content_security_policy.extension_pages;
-  assert.equal(policy.match(/connect-src [^;]+/)[0], "connect-src 'self' " + base + " " + upstream);
+  assert.equal(repository, "sovenov/Transcriptor_chrome");
+  assert.equal(directory, "language-packs");
+  assert.equal(policy.match(/connect-src [^;]+/)[0], "connect-src 'self' " + base);
   assert.equal(manifest.host_permissions, undefined);
   assert.equal(new Set(packs.map(pack => pack.id)).size, 37);
   for (const pack of packs) {
@@ -68,14 +70,14 @@ test("an unknown ID, a partial response and a checksum mismatch cannot install",
   await assert.rejects(verifyPack({ bytes: 2, sha256: "0".repeat(64) }, new Uint8Array(2)), /packInvalid/);
 });
 
-test("only a missing mirror falls back to the same pinned upstream file", async t => {
-  const urls = [];
-  t.mock.method(globalThis, "fetch", async url => {
-    urls.push(url);
-    return new Response(null, { status: urls.length === 1 ? 404 : 503 });
+for (const status of [404, 503]) {
+  test(`HTTP ${status} fails without contacting any other source`, async t => {
+    const urls = [];
+    t.mock.method(globalThis, "fetch", async url => {
+      urls.push(url);
+      return new Response(null, { status });
+    });
+    await assert.rejects(downloadPack("be", new AbortController().signal, () => {}), /packNetwork/);
+    assert.deepEqual(urls, [base + "be.tzf.gz"]);
   });
-  await assert.rejects(downloadPack("be", new AbortController().signal, () => {}), /packNetwork/);
-  assert.deepEqual(urls, [base + "be.tzf.gz", upstream + "be.tzf.gz"]);
-  await assert.rejects(downloadPack("be", new AbortController().signal, () => {}), /packNetwork/);
-  assert.equal(urls.length, 3);
-});
+}

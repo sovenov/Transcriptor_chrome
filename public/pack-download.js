@@ -1,7 +1,7 @@
 import { githubCatalog } from "./packs.js";
 import { verifyPack } from "./pack-store.js";
 
-const { repository, revision, directory, upstream } = githubCatalog;
+const { repository, revision, directory } = githubCatalog;
 const base = `https://raw.githubusercontent.com/${repository}/${revision}/${directory}/`;
 
 // No catalog requests, redirects, cookies or arbitrary download URLs.
@@ -22,14 +22,7 @@ export async function downloadPack(id, signal, progress) {
 
   resetTimeout();
   try {
-    let response = await fetch(base + file, options);
-    // The mirror may not have been published yet. The exact same file exists
-    // upstream. Never retry a partially received or invalid model elsewhere.
-    if (response.status === 404) {
-      await response.body?.cancel();
-      resetTimeout();
-      response = await fetch(upstream + file, options);
-    }
+    const response = await fetch(base + file, options);
     if (!response.ok || !response.body) throw new Error("packNetwork");
     const data = new Uint8Array(pack.bytes);
     const reader = response.body.getReader();

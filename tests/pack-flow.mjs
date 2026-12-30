@@ -1,13 +1,13 @@
 // Optional integration test for the actual extension UI, IndexedDB and worker.
 // Only a deliberate LIVE_GITHUB=1 run accesses GitHub. Otherwise Playwright
-// serves the exact checked-in model to the pinned mirror request, offline.
+// serves the exact checked-in model to the pinned Transcriptor request, offline.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { githubCatalog } from "../public/packs.js";
 
 export async function testPackFlow({ ctx, page, tab, audio, start, stopped, snapshot, requests }) {
   const $ = id => page.locator("#" + id);
-  const { repository, revision, directory, upstream } = githubCatalog;
+  const { repository, revision, directory } = githubCatalog;
   const model = "fr-de.tzf.gz";
   const url = `https://raw.githubusercontent.com/${repository}/${revision}/${directory}/${model}`;
   const network = () => requests.filter(address => /^https?:/.test(address));
@@ -42,12 +42,25 @@ export async function testPackFlow({ ctx, page, tab, audio, start, stopped, snap
   assert.equal(await installed.count(), 0);
   assert.equal(await page.locator("#lang option").count(), 3);
 
+  // A missing model must surface an error after exactly one request. The
+  // user can retry the same file and no other repository may be contacted.
+  await ctx.route(url, route => route.fulfill({ status: 404, body: "missing", headers }), { times: 1 });
+  await download.click();
+  await page.waitForFunction(() => {
+    const message = document.querySelector("#packMessage");
+    return !message.hidden && message.textContent === chrome.i18n.getMessage("packNetwork");
+  });
+  assert.deepEqual(network(), [url, url, url]);
+  assert.equal(await installed.count(), 0);
+  assert.ok(await download.isEnabled());
+
   const live = process.env.LIVE_GITHUB === "1";
   if (live) await ctx.setOffline(false);
   else await ctx.route(url, route => route.fulfill({ path: "language-packs/" + model, headers }), { times: 1 });
   try {
     await download.click();
-    await installed.waitFor({ timeout: live ? 120000 : 20000 });
+    await page.waitForSelector("#packMessage:not([hidden])", { timeout: live ? 120000 : 20000 });
+    assert.ok(await installed.isVisible(), await $("packMessage").innerText());
     await snapshot("pack-installed");
   } finally {
     await ctx.setOffline(true);
@@ -55,8 +68,7 @@ export async function testPackFlow({ ctx, page, tab, audio, start, stopped, snap
   // Guard the offline phase even when Chromium replaces the extension
   // renderer on reload. Also verify that it never even tries a remote request.
   await ctx.route(/^https?:\/\//, route => route.abort("internetdisconnected"));
-  const expected = [url, url, url];
-  if (live && network().length === 4) expected.push(upstream + model);
+  const expected = [url, url, url, url];
   assert.deepEqual(network(), expected);
   await $("closeDialog").click();
   assert.equal(await page.locator("#lang option").count(), 5);
@@ -99,6 +111,6 @@ export async function testPackFlow({ ctx, page, tab, audio, start, stopped, snap
   assert.notEqual(await $("lang").inputValue(), "fr");
   assert.equal(await $("lines").innerText(), words);
   assert.deepEqual(network(), expected);
-  console.log("Cancel, invalid file, install, offline reload, dual workers, uninstall and history OK");
+  console.log("Cancel, invalid file, 404 with no fallback, install, offline reload, dual workers, uninstall and history OK");
   return expected;
 }

@@ -104,7 +104,7 @@ test("toolbar click reuses an existing panel even after worker restart", async (
     tabs: { update: async () => {} },
     action: { onClicked: { addListener: fn => { click = fn; } } },
   };
-  const source = await readFile("public/background.js", "utf8");
+  const source = await readFile("public/toolbar.js", "utf8");
   vm.runInNewContext(source, { chrome, console });
   assert.equal(created.length, 0);
   click({ id: 15 });

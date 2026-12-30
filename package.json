@@ -1,6 +1,6 @@
 {
   "name": "transcriptor-chrome",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Offline tab and microphone transcription with TinyASR for Chrome MV3",
   "type": "module",
   "private": true,

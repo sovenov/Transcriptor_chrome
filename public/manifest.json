@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_extName__",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "__MSG_extDescription__",
   "minimum_chrome_version": "133",
   "permissions": [
@@ -10,7 +10,7 @@
     "tabCapture"
   ],
   "background": {
-    "service_worker": "background.js",
+    "service_worker": "service-worker.js",
     "type": "module"
   },
   "action": {
@@ -27,6 +27,6 @@
     "128": "dino_Transcriptor.png"
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com/sovenov/Transcriptor_chrome/09af642cc2d59f2d951336ea2391721252f180e0/language-packs/ https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/; object-src 'none';"
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com/sovenov/Transcriptor_chrome/09af642cc2d59f2d951336ea2391721252f180e0/language-packs/; object-src 'none';"
   }
 }

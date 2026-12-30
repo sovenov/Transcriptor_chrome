@@ -7,7 +7,7 @@ export function newSession(name) {
   return { id: crypto.randomUUID(), name, createdAt: Date.now(), lines: [] };
 }
 
-// Reuse the v1 storage key and lines. Unknown audio modes revert to the tab,
+// Import existing sessions and lines. Unknown audio modes revert to the tab,
 // never to a microphone that the user did not explicitly choose.
 export function restore(saved, defaultLanguage, sessionLabel, installed) {
   const sessions = (Array.isArray(saved?.sessions) ? saved.sessions : [])

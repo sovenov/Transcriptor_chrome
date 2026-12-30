@@ -35,7 +35,7 @@ try {
   ctx.setDefaultTimeout(8000);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
   console.log("Browser", ctx.browser()?.version(), sw.url(), artifacts);
-  assert.equal(sw.url(), origin + "/background.js");
+  assert.equal(sw.url(), origin + "/service-worker.js");
   const requests = [], errors = [];
   ctx.on("request", request => {
     if (request.url().startsWith(origin) || /^https?:/.test(request.url())) requests.push(request.url());
@@ -49,7 +49,9 @@ try {
   await tab.bringToFront();
   const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true }))[0].id);
   assert.ok(await sw.evaluate(() => chrome.action.onClicked.hasListeners()));
-  assert.equal(requests.length, 0);
+  // An MV3 worker may still be registering its static modules when observed.
+  const startup = new Set([origin + "/toolbar.js", origin + "/history.js"]);
+  assert.deepEqual(requests.filter(url => !startup.has(url)), []);
   // Do not play the speech fixtures through the operator's speakers.
   await ctx.addInitScript(() => {
     if (location.protocol !== "chrome-extension:") return;
@@ -64,6 +66,19 @@ try {
       constructor(options) { super({ ...options, sinkId: { type: "none" } }); }
     };
   });
+  const savedKey = "trans_criptirator_state_v2";
+  await ctx.addInitScript(key => {
+    if (location.protocol !== "chrome-extension:" || sessionStorage.getItem("fixture")) return;
+    sessionStorage.setItem("fixture", "1");
+    localStorage.setItem(key, JSON.stringify({
+      lang: "ru-RU", audioMode: "virtual-mic", outputSinkId: "legacy", activeSessionId: "test",
+      sessions: [{ id: "test", name: "Сессия 1", lines: [
+        { text: "Сегодня мы разберём, как меняется скорость поезда", time: "10:11:12" },
+        { text: "на разных участках пути. Сначала построим график,", time: "10:11:17" },
+        { text: "а затем найдём среднюю скорость за всё время поездки.", time: "10:11:22" },
+      ] }],
+    }));
+  }, savedKey);
   const panel = ctx.waitForEvent("page", p => p.url().startsWith(origin));
   await sw.evaluate(async tabId => chrome.windows.create({
     url: chrome.runtime.getURL("sidepanel.html?tabId=" + tabId),
@@ -107,17 +122,7 @@ try {
   assert.ok(!requests.some(url => /tinyasr|worklet|asr-worker/.test(url)));
   assert.ok(await sw.evaluate(async () => (await chrome.tabCapture.getCapturedTabs()).every(t => t.status === "stopped")));
   console.log("Idle and pack catalog: no capture, worker or model");
-  const savedKey = "trans_criptirator_state_v2";
-  await page.evaluate(key => {
-    localStorage.setItem(key, JSON.stringify({
-      lang: "ru-RU", audioMode: "virtual-mic", outputSinkId: "legacy", activeSessionId: "test",
-      sessions: [{ id: "test", name: "Сессия 1", lines: [
-        { text: "Сегодня мы разберём, как меняется скорость поезда", time: "10:11:12" },
-        { text: "на разных участках пути. Сначала построим график,", time: "10:11:17" },
-        { text: "а затем найдём среднюю скорость за всё время поездки.", time: "10:11:22" },
-      ] }],
-    }));
-  }, savedKey);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), savedKey), null);
   await page.reload();
   await page.waitForSelector("#status:not(:empty)");
   assert.ok(await $("timed").isChecked());
@@ -403,10 +408,11 @@ try {
     await stopped();
     const stopMs = Date.now() - stop;
     assert.ok(await page.evaluate(() => window.tracks.every(t => t.readyState === "ended")));
-    const savedLines = () => page.evaluate(key => {
-      const state = JSON.parse(localStorage.getItem(key));
+    const savedLines = () => page.evaluate(async () => {
+      const result = await chrome.runtime.sendMessage({ type: "history-read" });
+      const state = JSON.parse(result.value);
       return state.sessions.find(s => s.id === state.activeSessionId).lines;
-    }, savedKey);
+    });
     const rows = await savedLines();
     assert.equal(await page.locator("#lines .line").count(), rows.length);
     const remote = rows.filter(r => r.source === "tab"), local = rows.filter(r => r.source === "mic");

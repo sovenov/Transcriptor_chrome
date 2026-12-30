@@ -1,4 +1,4 @@
-# Transcriptor 2.2.0
+# Transcriptor 2.2.1
 
 English · [Русский](README.ru.md) · [Chrome Web Store listing](https://chromewebstore.google.com/detail/transcriptor/fpgdnlmjjocgihdlfkamjogknmbpaoma)
 
@@ -30,7 +30,11 @@ Tab capture keeps the tab audible. It includes remote participants in a browser 
 
 There are no content scripts or host permissions. Browsing does not load the speech engine. The toolbar icon opens the panel. Only **Start** creates one dedicated worker per selected source and starts audio capture. Dual mode uses more CPU and memory as each worker loads its own instance of the same local model. AudioWorklet feeds separate 16 kHz mono channels on one clock. **Stop** releases the audio devices, flushes the last phrase for each channel and terminates the workers.
 
-Audio stays in memory. Audio and transcripts are never uploaded. Only an explicit pack download uses the network. Streaming sites and online meetings may still require internet access. Transcripts and settings stay in `localStorage` with a 5 MB history budget. Storage is specific to the extension ID and profile. Store and unpacked installs may have different IDs. Export important sessions before uninstalling.
+Audio stays in memory. Transcriptor never uploads audio or transcripts. Only a requested pack download uses the network. Streaming sites and online meetings may still require internet access.
+
+Sessions and settings share a 5 MB budget. Transcriptor encrypts them in IndexedDB with AES-256-GCM and a non-extractable key in this browser profile. The first time the window opens after an update, Transcriptor imports the previous `localStorage` history and verifies the encrypted copy before removing the old entry. Keep the same profile and extension ID. Store and unpacked installs can have different IDs.
+
+Anyone who can open your profile can read sessions. Text you copy or export is unencrypted. Export important sessions before uninstalling or deleting the profile. There is no server backup. See the [privacy policy](PRIVACY.md) and [Limited Use statement](PRIVACY.md#limited-use).
 
 ## Continuous speech
 
@@ -49,7 +53,7 @@ The bundled EN/RU/UK model (33.4 MB), Silero VAD and both TinyASR WebAssembly bu
 
 The 94 recognition options include dialects and writing systems. English always uses the built-in pack. If multiple installed models support Bengali or Persian, the single-language model takes priority.
 
-The [catalog](public/packs.js) is local. A download requests a file from `language-packs/` at a pinned Transcriptor commit on GitHub. Only a 404 triggers a retry of the same file at a pinned [TinyASR revision](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models). Both paths require the expected size and SHA-256 checksum before installation. Models stay in IndexedDB in the browser profile, separate from transcripts. Starting recognition reads and verifies the selected model only. JavaScript and WebAssembly remain bundled.
+The [catalog](public/packs.js) is local. Downloads use only the [pinned Transcriptor repository](https://github.com/sovenov/Transcriptor_chrome/tree/09af642cc2d59f2d951336ea2391721252f180e0/language-packs). The downloader rejects redirects and checks the size and SHA-256 checksum before installation. GitHub receives your IP address and the requested file name. If a download fails, you can retry it. Models stay in a separate IndexedDB database. Starting recognition reads and verifies only the selected model. JavaScript and WebAssembly are bundled.
 
 A full Git clone includes about 1.32 GB of optional models. They are excluded from `git archive` and the extension ZIP. The normal build works without that directory.
 

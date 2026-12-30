@@ -16,7 +16,7 @@ const assets = {
 };
 
 const files = [
-  "manifest.json", "dino_Transcriptor.png", "background.js",
+  "manifest.json", "dino_Transcriptor.png", "service-worker.js", "toolbar.js", "history.js",
   "sidepanel.html", "sidepanel.css", "sidepanel.js", "state.js", "packs.js",
   "recognition.js", "asr-worker.js", "pcm-worklet.js",
   "pack-store.js", "pack-download.js", "pack-dialog.js", "language-names.js",

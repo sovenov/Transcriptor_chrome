@@ -57,7 +57,6 @@ export const githubCatalog = {
   repository: "sovenov/Transcriptor_chrome",
   revision: "09af642cc2d59f2d951336ea2391721252f180e0",
   directory: "language-packs",
-  upstream: "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/",
   packs: models.map(([id, bytes, sha256, codes]) => ({ id, bytes, sha256, codes: codes.split(" ") })),
 };
 
