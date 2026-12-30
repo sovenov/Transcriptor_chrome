@@ -1,14 +1,16 @@
 {
-  "name": "trans_criptirator",
-  "version": "1.4.1",
-  "description": "Chrome MV3 extension for browser tab speech-to-text via Web Speech API",
+  "name": "transcriptor-chrome",
+  "version": "2.1.1",
+  "description": "Offline tab and microphone transcription with TinyASR for Chrome MV3",
   "type": "module",
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "watch": "node build.mjs --watch"
+    "watch": "node build.mjs --watch",
+    "test": "node --test tests/*.test.mjs",
+    "package": "npm run build && python tools/package.py"
   },
-  "devDependencies": {
-    "esbuild": "^0.24.0"
+  "engines": {
+    "node": ">=22"
   }
 }

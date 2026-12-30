@@ -1,1 +1,26 @@
+# Local builds and dependencies
+/dist/
+node_modules/
+/coverage/
+*.crx
+*.pem
+*.key
+
+# Browser state, test output and local configuration
+/public/_metadata/
+/output/playwright/
+playwright-report/
+test-results/
 *.log
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+
+# Editors and OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

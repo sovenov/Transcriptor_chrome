@@ -1,0 +1,18 @@
+Transcriptor 2.1.1 — offline speech recognition
+
+TinyASR by dkaraush (TelegramMessenger)
+https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+https://huggingface.co/TelegramMessenger/TinyASR
+Apache License 2.0, see LICENSE-Apache-2.0.txt.
+Transcriptor modified src/session.rs for bounded streaming checkpoints,
+word alignment at segment boundaries and trimming of silence. Both
+tinyasr.wasm and tinyasr-relaxed.wasm were built from that revision with
+tools/tinyasr-live.patch. See tools/rebuild_tinyasr.py in the project.
+Unmodified models/en-ru-uk.tzf.gz from that revision.
+Training data includes YODAS v3 (ESPnet, CC BY 3.0).
+https://huggingface.co/datasets/espnet/yodas3
+
+Silero VAD by Silero Team
+https://github.com/snakers4/silero-vad
+MIT, see LICENSE-Silero.txt.
+Unmodified models/silero_vad.onnx.gz from the same TinyASR revision.

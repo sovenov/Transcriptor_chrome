@@ -1,97 +1,109 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Transcriptor</title>
-    <link rel="stylesheet" href="sidepanel.css" />
-  </head>
-  <body>
-    <header>
-      <div class="header-top">
-        <h1>Transcriptor</h1>
-        <div class="header-buttons">
-          <button id="start" type="button">Start</button>
-          <button id="stop" type="button" disabled>Stop</button>
-        </div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transcriptor</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img width="36" height="36" src="dino_Transcriptor.png" alt="">
+      <div><h1>Transcriptor <small id="version"></small></h1>
+        <span class="offline"><i></i><span data-i18n="offline"></span> · TinyASR</span>
       </div>
-      <div id="status" class="status status--idle">Ready</div>
-      <button id="grantAccess" type="button" class="grant-access" hidden>
-        Allow microphone access
+    </div>
+    <div class="capture-buttons">
+      <button id="start"><span data-i18n="start"></span></button>
+      <button id="muteMic" class="icon" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="micOn" d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/><path class="micOff" d="M3 3l18 18M9 5a3 3 0 0 1 6 0v6M9 9v3a3 3 0 0 0 5 2M5 10v2a7 7 0 0 0 12 5M19 10v2l-.3 2M12 19v3M9 22h6"/></svg>
       </button>
-    </header>
-
-    <section class="panel-controls">
-      <div class="panel-group">
-        <div class="section-head">
-          <span id="sessionsTitle" class="panel-subtitle">Sessions</span>
-          <button id="toggleSessions" type="button">Hide</button>
-        </div>
-        <div id="sessionsBody" class="section-body">
-          <div class="session-actions">
-            <button id="newSession" type="button">New session</button>
-            <button id="deleteSession" type="button">Delete session</button>
-          </div>
-          <div id="sessionTabs" class="session-tabs"></div>
-        </div>
+      <button id="stop" hidden><span data-i18n="stop"></span></button>
+    </div>
+  </header>
+  <div id="status" role="status"></div>
+  <div id="notice" role="alert" hidden></div>
+  <details id="controls" open>
+    <summary><span data-i18n="controls"></span><span id="sourceSummary"></span></summary>
+    <div class="options">
+      <div class="field">
+        <label for="audioMode" data-i18n="source" class="sr-only"></label>
+        <select id="audioMode">
+          <option value="tab" data-i18n="tab"></option>
+          <option value="mic" data-i18n="mic"></option>
+          <option value="both" data-i18n="both"></option>
+        </select>
+        <label for="lang" data-i18n="language" class="sr-only"></label>
+        <select id="lang"></select>
       </div>
-
-      <div class="panel-group">
-        <div class="section-head">
-          <span id="inputTitle" class="panel-subtitle">Input</span>
-          <button id="toggleControls" type="button">Hide</button>
-        </div>
-        <div id="controlsBody" class="section-body">
-          <div class="field-grid">
-            <div class="field">
-              <label id="langLabel" for="lang">Recognition language</label>
-              <select id="lang"></select>
-            </div>
-            <div class="field">
-              <label id="audioModeLabel" for="audioMode">Recognition source</label>
-              <select id="audioMode">
-                <option value="tab">Tab audio</option>
-                <option value="virtual-mic">Virtual microphone audio</option>
-              </select>
-            </div>
-            <div id="outputDeviceField" class="field" hidden>
-              <label id="outputDeviceLabel" for="outputDevice">Tab output device</label>
-              <select id="outputDevice"></select>
-            </div>
-            <div class="field field--wide">
-              <span id="sourceLabel" class="field-label">Audio source</span>
-              <div id="sourceDescription" class="source-description">Current browser tab</div>
-              <div id="sourceHint" class="source-hint">
-                Open the site first, then launch the extension
-              </div>
-            </div>
-          </div>
-          <div id="outputActions" class="control-row" hidden>
-            <button id="refreshDevices" type="button">Refresh devices</button>
-            <button id="applyOutputDevice" type="button">Apply to current tab</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="progress" id="progress" hidden></section>
-
-    <section class="transcript">
-      <div class="transcript__toolbar">
-        <span id="partial" class="partial"></span>
-      </div>
-      <div id="output" class="output" aria-live="polite"></div>
-    </section>
-
-    <footer>
-      <div class="footer-actions">
-        <button id="copy" type="button">Copy</button>
-        <button id="exportTxt" type="button">Export .txt</button>
-        <button id="clear" type="button">Clear</button>
-      </div>
-      <div id="storageUsage" class="storage-usage">storage used 0.00/5mb</div>
-    </footer>
-
-    <script type="module" src="sidepanel.js"></script>
-  </body>
+      <div id="sourceDescription" dir="auto"></div>
+      <button class="text-button" id="packs" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12M9 2v3M5 8q2 5 8 8M13 5q-1 7-10 12m10 4 4.5-12L22 21m-7.5-4h6"/></svg>
+        <span data-i18n="packs"></span>
+      </button>
+    </div>
+  </details>
+  <details id="sessions" open>
+    <summary><span data-i18n="sessions"></span><span id="sessionSummary"></span></summary>
+    <div class="session-row">
+      <div id="sessionTabs"></div>
+      <button id="newSession" class="icon" data-title="newSession">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+      </button>
+      <button id="deleteSession" class="icon" data-title="deleteSession">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></svg>
+      </button>
+    </div>
+  </details>
+  <main>
+    <div class="transcript-header">
+      <h2 data-i18n="transcript"></h2>
+      <fieldset id="format">
+        <legend class="sr-only" data-i18n="transcriptFormat"></legend>
+        <label>
+          <input id="timed" class="sr-only" type="radio" name="format" checked>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span data-i18n="timed"></span>
+        </label>
+        <label>
+          <input id="continuous" class="sr-only" type="radio" name="format">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h16M4 20h10"/></svg>
+          <span data-i18n="continuous"></span>
+        </label>
+        <label id="dialogueOption" hidden>
+          <input id="dialogue" class="sr-only" type="radio" name="format">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13v10H8l-5 4zM19 9h2v12l-4-3h-6v-1"/></svg>
+          <span data-i18n="dialogue"></span>
+        </label>
+      </fieldset>
+    </div>
+    <div id="output" tabindex="0">
+      <div id="empty"></div>
+      <div id="lines" aria-live="polite"></div>
+      <div id="partial"></div>
+    </div>
+  </main>
+  <footer>
+    <div class="actions">
+      <button id="copy" data-i18n="copy"></button>
+      <button id="exportTxt" data-i18n="exportTxt"></button>
+      <button id="clear" data-i18n="clear"></button>
+    </div>
+    <div id="storageUsage"></div>
+  </footer>
+  <dialog id="packDialog" aria-labelledby="packTitle">
+    <div class="dialog-title">
+      <h3 id="packTitle" data-i18n="packs"></h3>
+      <button class="icon" id="closeDialog" data-title="closeDialog" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </div>
+    <div id="installed"></div>
+    <h2 data-i18n="extra"></h2>
+    <div id="catalog"></div>
+    <p data-i18n="githubNote"></p>
+  </dialog>
+  <script type="module" src="sidepanel.js"></script>
+</body>
 </html>

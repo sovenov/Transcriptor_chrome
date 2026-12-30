@@ -2,10 +2,13 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_extName__",
-  "version": "1.4.1",
+  "version": "2.1.1",
   "description": "__MSG_extDescription__",
   "minimum_chrome_version": "133",
-  "permissions": ["activeTab", "tabCapture", "scripting"],
+  "permissions": [
+    "activeTab",
+    "tabCapture"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"
@@ -24,6 +27,6 @@
     "128": "dino_Transcriptor.png"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self';"
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none';"
   }
 }

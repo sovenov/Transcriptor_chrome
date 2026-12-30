@@ -1,0 +1,102 @@
+--- a/src/session.rs
++++ b/src/session.rs
+@@ -24,4 +24,6 @@
+ /// 40 ms frames: the unit of all cuts and of the VAD flags.
+ pub(crate) const FR: i64 = 640;
++/// Transcriptor: finalize a prefix of continuous speech every few seconds.
++const LIVE_WINDOW: i64 = 6 * SR;
+ /// Left context of every re-decode.
+ const CTX: i64 = 4 * SR;
+@@ -363,5 +365,6 @@
+         // the search on this thread: other threads sleep through its small steps (fewer cycles, a few ms later);
+         // in low_cpu mode, mid-sentence live refreshes use greedy (beam 1), while sentence-end / finish use opt.beam
+-        let beam = if self.opt.low_cpu && !final_pass { 1 } else { self.opt.beam };
++        let checkpoint = self.opt.low_cpu && self.pos - self.open0 >= LIVE_WINDOW;
++        let beam = if self.opt.low_cpu && !final_pass && !checkpoint { 1 } else { self.opt.beam };
+         let tk = self.m.asr.full(&x, self.lang, beam, true, self.ctx_graph.as_ref());
+         let secs = match (t0, self.now()) {
+@@ -384,5 +387,17 @@
+         // the left context's own words are dropped
+         let o0 = self.open0 as f64 / SR as f64 - 0.02;
+-        let mut open: Vec<W> = all.into_iter().filter(|w| w.t >= o0).collect();
++        // Transcriptor: a re-decode can move a word across the cut by a few
++        // frames. Match the last frozen word by both position and content.
++        // A speaker may deliberately repeat a word.
++        let anchor = self.last_frozen.last()
++            .filter(|(_, s)| self.opt.low_cpu && self.ctx_len > 0 && !s.is_empty())
++            .and_then(|(te, s)| {
++                all.iter().enumerate()
++                    .filter(|(_, w)| (w.te - te).abs() <= 0.16 && norm(&w.w) == *s)
++                    .min_by_key(|(_, w)| ((w.te - te).abs() * 100.0).round() as i64)
++                    .map(|(i, _)| i + 1)
++            });
++        let first = anchor.unwrap_or_else(|| all.partition_point(|w| w.t < o0));
++        let mut open: Vec<W> = all.into_iter().skip(first).collect();
+         // a re-decode never takes away words that two in a row wrote: if it wrote fewer words than the last one, those
+         // before its first word stay. A word only one of them wrote goes: over the first moments of a sound the model
+@@ -408,4 +423,7 @@
+         self.full_dirty = false;
+         self.ntok = self.stoks.len();
+-        self.commit(false);
++        // A pause or Stop will commit the whole remaining sentence.
++        if !final_pass {
++            self.commit(false);
++        }
+     }
+@@ -446,4 +464,29 @@
+         }
+         let at = |j: usize| ((ws[j].te + ws[j + 1].t) / 2.0 * SR as f64).round() as i64;
++        // Transcriptor: finalize a prefix without restarting the audio stream.
++        // Prefer a gap 1-2 s back. Keep a little context on both sides of the cut.
++        if self.opt.low_cpu && self.pos - self.open0 >= LIVE_WINDOW {
++            let now = self.pos as f64 / SR as f64;
++            let boundary = ws.windows(2)
++                .enumerate()
++                .filter(|(_, p)| p[0].te <= now - 1.0 && p[1].t >= now - 2.0)
++                .max_by_key(|(_, p)| ((p[1].t - p[0].te) * 100.0).round() as i64)
++                .map(|(j, _)| j)
++                .or_else(|| ws.windows(2).rposition(|p| p[0].te <= now - 1.0));
++            if let Some(j) = boundary {
++                self.freeze(j + 1, at(j), 2 * SR);
++                return;
++            }
++            // No boundary yet: keep any recent speech, including a lone word.
++            // This also discards old noise after a full pass produced no text.
++            if ws.first().is_none_or(|w| w.t >= now - 2.0) {
++                self.open0 = self.pos - 2 * SR;
++                self.ctx_len = 0;
++                self.trim();
++            } else if ws.len() == 1 && ws[0].te < now - 2.0 {
++                self.freeze(1, self.pos - 2 * SR, SR);
++            }
++            return;
++        }
+         // a sentence end that the next sentence has already followed, once the re-decode heard SURE of audio after it
+         // and the one before wrote it there too (one over a short stretch can end a sentence at a pause that more
+@@ -607,13 +650,21 @@
+             self.full_dirty = true; // the stream heard something even if the VAD did not say so
+         }
++        // Transcriptor: bound silent stretches too. Retain a second of lead-in
++        // and never trim unprocessed audio or an open word here.
++        if self.opt.low_cpu && !self.full_dirty && self.open.is_empty() && self.pos - self.open0 >= LIVE_WINDOW {
++            self.open0 = self.pos - SR;
++            self.ctx_len = 0;
++            self.trim();
++        }
+         // at most ~1/3 of real time on re-decodes (1/4 in low_cpu): the next one waits for 2x (3x) the audio the last one took
+         let refresh = if self.opt.low_cpu { REFRESH * 2 } else { REFRESH };
+         // not on the first moments of a sound: the model guesses whole words from 40 ms of it
+         let onset = voiced && self.vf.iter().rev().take(ONSET).any(|v| !v);
+-        if self.full_dirty
+-            && !onset
+-            && (self.pos - self.full_at) as f64 >= self.gap
+-            && (self.quiet >= PAUSE || self.pos - self.full_at >= refresh)
+-        {
++        // On a slow CPU, cap the wait for a long speech checkpoint. A VAD
++        // transition must not indefinitely postpone a cut in a noisy room.
++        let overdue = self.opt.low_cpu && self.pos - self.open0 >= LIVE_WINDOW + 2 * SR && self.pos - self.full_at >= SR;
++        let due = !onset && (self.pos - self.full_at) as f64 >= self.gap
++            && (self.quiet >= PAUSE || self.pos - self.full_at >= refresh);
++        if self.full_dirty && (due || overdue) {
+             self.redecode(false);
+         }
