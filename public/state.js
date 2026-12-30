@@ -9,7 +9,7 @@ export function newSession(name) {
 
 // Reuse the v1 storage key and lines. Unknown audio modes revert to the tab,
 // never to a microphone that the user did not explicitly choose.
-export function restore(saved, defaultLanguage, sessionLabel) {
+export function restore(saved, defaultLanguage, sessionLabel, installed) {
   const sessions = (Array.isArray(saved?.sessions) ? saved.sessions : [])
     .filter(s => s && typeof s === "object")
     .map((s, i) => ({
@@ -23,7 +23,7 @@ export function restore(saved, defaultLanguage, sessionLabel) {
     layoutVersion: 2,
     sessions,
     activeSessionId: sessions.find(s => s.id === saved?.activeSessionId)?.id || sessions[0].id,
-    lang: findLanguage(saved?.lang)?.tag || defaultLanguage,
+    lang: findLanguage(saved?.lang, installed)?.tag || defaultLanguage,
     audioMode: ["both", "mic"].includes(saved?.audioMode) ? saved.audioMode : "tab",
     format: ["timed", "continuous", "dialogue"].includes(saved?.format)
       ? saved.format : saved?.continuousText === true ? "continuous" : "timed",

@@ -1,5 +1,8 @@
 import { Recognition } from "./recognition.js";
-import { bundledPack, githubCatalog, findLanguage } from "./packs.js";
+import { availableLanguages, bundledPack, githubCatalog } from "./packs.js";
+import { installedPackIds } from "./pack-store.js";
+import { setupPackDialog } from "./pack-dialog.js";
+import { languageName } from "./language-names.js";
 import { restore, newSession, applyEvents, preserveDraft, storageKey, limitBytes, formatTranscript, lineText, speakerName } from "./state.js";
 
 const $ = id => document.getElementById(id);
@@ -28,7 +31,23 @@ function loadState() {
   }
 }
 
-const state = restore(loadState(), defaultLanguage, t("session"));
+// Load only the installed IDs before restoring a previously selected language.
+const installed = await installedPackIds(githubCatalog.packs).catch(() => new Set());
+const state = restore(loadState(), defaultLanguage, t("session"), installed);
+let languages;
+const selectedLanguage = () => languages.find(language => language.tag === state.lang);
+
+function refreshLanguages() {
+  const choices = availableLanguages(installed);
+  const builtIn = choices.slice(0, bundledPack.languages.length);
+  const extras = choices.slice(builtIn.length).map(language => ({
+    ...language, name: languageName(language.code, locale),
+  })).sort((a, b) => a.name.localeCompare(b.name, locale));
+  languages = [...builtIn, ...extras];
+  if (!selectedLanguage()) state.lang = defaultLanguage;
+  $("lang").replaceChildren(...languages.map(({ name, tag }) => new Option(name, tag)));
+  $("lang").value = state.lang;
+}
 const active = () => state.sessions.find(s => s.id === state.activeSessionId);
 let tabId = Number(new URL(location.href).searchParams.get("tabId"));
 let tabTitle = "";
@@ -71,6 +90,7 @@ function syncButtons() {
   $("start").disabled = unsaved || usedBytes >= limitBytes - 8192;
   $("stop").hidden = !busy;
   $("stop").disabled = !!recording?.stopping;
+  $("packs").disabled = busy;
   for (const control of [$("audioMode"), $("lang"), $("newSession"), $("deleteSession"), ...$("sessionTabs").children]) {
     control.disabled = busy;
   }
@@ -191,7 +211,10 @@ function updateSource() {
   const mic = state.audioMode === "mic";
   $("sourceDescription").textContent = mic ? t("micHint") : tabTitle || t(tabId ? "currentTab" : "tabHint");
   $("sourceDescription").title = $("sourceDescription").textContent;
-  $("sourceSummary").textContent = t(both ? "bothShort" : state.audioMode) + " · " + findLanguage(state.lang).name;
+  const language = selectedLanguage().name;
+  $("lang").title = language;
+  $("sourceSummary").textContent = t(both ? "bothShort" : state.audioMode) + " · " + language;
+  $("sourceSummary").title = $("sourceSummary").textContent;
   updateFormat();
 }
 
@@ -231,7 +254,7 @@ function start() {
     lines, initialLength: lines.length, partial: "", source: both ? source : undefined,
   }));
   recording = new Recognition({
-    mode: state.audioMode, tabId, code: findLanguage(state.lang).code,
+    mode: state.audioMode, tabId, code: selectedLanguage().code, packId: selectedLanguage().packId,
     onStatus(key) {
       status(key, key.startsWith("listening") ? "active" : "");
       updateMic();
@@ -331,25 +354,11 @@ $("exportTxt").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-function packRow(pack, included) {
-  const row = document.createElement("div");
-  row.className = "pack";
-  const label = document.createElement("div");
-  label.textContent = pack.languages.map(language => language.name || language).join(" · ");
-  const size = document.createElement("small");
-  size.textContent = (pack.bytes / 1e6).toFixed(1) + " " + t("unit");
-  label.append(size);
-  const badge = document.createElement("span");
-  badge.textContent = t(included ? "included" : "soon");
-  if (included) badge.className = "included";
-  row.append(label, badge);
-  return row;
-}
-
-$("installed").append(packRow(bundledPack, true));
-for (const pack of githubCatalog.packs) $("catalog").append(packRow(pack, false));
-$("packs").onclick = () => $("packDialog").showModal();
-$("closeDialog").onclick = () => $("packDialog").close();
+setupPackDialog(installed, () => {
+  refreshLanguages();
+  updateSource();
+  save();
+});
 
 for (const group of ["controls", "sessions"]) {
   const field = group + "Visible";
@@ -359,8 +368,7 @@ for (const group of ["controls", "sessions"]) {
     save();
   };
 }
-for (const { name, tag } of bundledPack.languages) $("lang").add(new Option(name, tag));
-$("lang").value = state.lang;
+refreshLanguages();
 $("audioMode").value = state.audioMode;
 
 drawSessions();

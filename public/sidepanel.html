@@ -40,7 +40,7 @@
       <div id="sourceDescription" dir="auto"></div>
       <button class="text-button" id="packs" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12M9 2v3M5 8q2 5 8 8M13 5q-1 7-10 12m10 4 4.5-12L22 21m-7.5-4h6"/></svg>
-        <span data-i18n="packs"></span>
+        <span data-i18n="packs"></span><span id="packIndicator" hidden></span>
       </button>
     </div>
   </details>
@@ -95,13 +95,30 @@
   <dialog id="packDialog" aria-labelledby="packTitle">
     <div class="dialog-title">
       <h3 id="packTitle" data-i18n="packs"></h3>
-      <button class="icon" id="closeDialog" data-title="closeDialog" autofocus>
+      <button class="icon" id="closeDialog" data-title="closeDialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
       </button>
     </div>
-    <div id="installed"></div>
-    <h2 data-i18n="extra"></h2>
-    <div id="catalog"></div>
+    <label class="pack-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="M15 15l6 6"/></svg>
+      <input id="packSearch" type="search" autocomplete="off" autofocus>
+    </label>
+    <section id="packTransfer" hidden>
+      <div class="transfer-heading">
+        <span id="transferName"></span>
+        <button id="cancelPack" data-i18n="packCancel"></button>
+      </div>
+      <progress id="packProgress" aria-labelledby="transferName" value="0"></progress>
+      <small id="transferSize"></small>
+    </section>
+    <div id="packMessage" role="status" hidden></div>
+    <div id="packResults">
+      <h2 id="installedHeading" data-i18n="packInstalled"></h2>
+      <div id="installed"></div>
+      <h2 id="extraHeading"><span data-i18n="extra"></span> <span id="packCount"></span></h2>
+      <div id="catalog"></div>
+      <p id="noPacks" data-i18n="packEmpty" hidden></p>
+    </div>
     <p data-i18n="githubNote"></p>
   </dialog>
   <script type="module" src="sidepanel.js"></script>

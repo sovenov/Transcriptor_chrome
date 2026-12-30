@@ -18,8 +18,8 @@ function stopTracks(stream) {
 }
 
 export class Recognition {
-  constructor({ mode, tabId, code, onStatus, onEvents, onEnd }) {
-    Object.assign(this, { mode, tabId, code, onStatus, onEvents, onEnd });
+  constructor({ mode, tabId, code, packId, onStatus, onEvents, onEnd }) {
+    Object.assign(this, { mode, tabId, code, packId, onStatus, onEvents, onEnd });
     const sources = mode === "both" ? ["tab", "mic"] : [mode];
     this.channels = sources.map(source => ({ source, pending: 0 }));
     this.muted = false;
@@ -34,7 +34,7 @@ export class Recognition {
         worker.onerror = worker.onmessageerror = () => this.fail(channel, "engineError");
         worker.onmessage = ({ data }) => this.receive(channel, data);
         channel.timer = setTimeout(() => this.fail(channel, "engineError"), 30000);
-        worker.postMessage({ type: "start", code: this.code });
+        worker.postMessage({ type: "start", code: this.code, packId: this.packId });
       }
     } catch {
       this.close("engineError");
@@ -61,7 +61,7 @@ export class Recognition {
       case "done": this.complete(channel); break;
       case "error":
         console.error("TinyASR", channel.source, data.message);
-        this.fail(channel, "engineError");
+        this.fail(channel, data.packError ? "packReadError" : "engineError");
         break;
     }
   }

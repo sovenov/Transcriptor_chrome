@@ -19,6 +19,7 @@ const files = [
   "manifest.json", "dino_Transcriptor.png", "background.js",
   "sidepanel.html", "sidepanel.css", "sidepanel.js", "state.js", "packs.js",
   "recognition.js", "asr-worker.js", "pcm-worklet.js",
+  "pack-store.js", "pack-download.js", "pack-dialog.js", "language-names.js",
   ...["en", "ru", "uk"].map(language => `_locales/${language}/messages.json`),
   "tinyasr/NOTICES.txt", "tinyasr/LICENSE-Apache-2.0.txt", "tinyasr/LICENSE-Silero.txt",
   ...Object.keys(assets).map(name => "tinyasr/" + name),

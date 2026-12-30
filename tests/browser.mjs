@@ -79,7 +79,7 @@ try {
   const $ = id => page.locator("#" + id);
   const snapshot = name => page.screenshot({ path: path.join(artifacts, name + ".png") });
   const snapshotText = await page.locator("body").ariaSnapshot();
-  assert.match(snapshotText, /Transcriptor 2\.1/);
+  assert.match(snapshotText, /Transcriptor 2\.2/);
   const contexts = await sw.evaluate(async () => chrome.runtime.getContexts({ contextTypes: ["TAB"] }));
   assert.ok(contexts.some(c => c.documentUrl === page.url()));
   console.log("Offline", await page.evaluate(() => !navigator.onLine));
@@ -100,13 +100,13 @@ try {
   await $("audioMode").selectOption("tab");
   await $("lang").selectOption("ru-RU");
   await $("packs").click();
-  assert.equal(await page.locator("#catalog .pack").count(), 3);
+  assert.equal(await page.locator("#catalog .pack").count(), 37);
   await snapshot("packs");
   await $("closeDialog").click();
   await noWorkers();
   assert.ok(!requests.some(url => /tinyasr|worklet|asr-worker/.test(url)));
   assert.ok(await sw.evaluate(async () => (await chrome.tabCapture.getCapturedTabs()).every(t => t.status === "stopped")));
-  console.log("Idle and pack preview: no capture, worker or model");
+  console.log("Idle and pack catalog: no capture, worker or model");
   const savedKey = "trans_criptirator_state_v2";
   await page.evaluate(key => {
     localStorage.setItem(key, JSON.stringify({
@@ -119,6 +119,7 @@ try {
     }));
   }, savedKey);
   await page.reload();
+  await page.waitForSelector("#status:not(:empty)");
   assert.ok(await $("timed").isChecked());
   assert.equal(await page.locator(".ts:visible").count(), 3);
   assert.equal(await $("audioMode").inputValue(), "tab");
@@ -153,6 +154,7 @@ try {
     return text;
   }), plain);
   await page.reload();
+  await page.waitForSelector("#status:not(:empty)");
   assert.ok(await $("continuous").isChecked());
   assert.equal(await $("lines").innerText(), plain);
   await snapshot("continuous");
@@ -323,6 +325,26 @@ try {
     }, audio.toString("base64"));
     await start(2);
     const workers = page.workers();
+    // Silent test devices may deliver fewer than 16,000 samples per wall-clock
+    // second. Measure the same PCM timeline that TinyASR uses for word offsets.
+    await page.evaluate(() => {
+      const epoch = Date.now();
+      const channels = new Map();
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (data, ...args) {
+        if (data.type === "audio") {
+          if (!channels.has(this)) channels.set(this, { samples: 0, audible: 0 });
+          const channel = channels.get(this);
+          channel.samples += data.samples.length;
+          if (data.samples.some(value => value !== 0)) channel.audible++;
+        }
+        return post.call(this, data, ...args);
+      };
+      window.readClock = () => {
+        const [tab, mic] = channels.values();
+        return { wall: Date.now(), audio: epoch + tab.samples / 16, tab, mic };
+      };
+    });
     assert.ok(await page.evaluate(() => window.tracks.length === 2 &&
       window.tracks.every(track => track.readyState === "live")));
     const duration = await tab.evaluate(async () => {
@@ -351,13 +373,19 @@ try {
     assert.ok(sizes.buttons.every(h => h >= 24 && h <= 28));
     await waitUntil(9);
     await $("muteMic").click();
-    const muteStart = await page.evaluate(() => Date.now());
+    const before = await page.evaluate(() => window.readClock());
+    const muteStart = before.audio;
     assert.equal(await $("muteMic").getAttribute("aria-pressed"), "true");
     assert.equal(await page.evaluate(() => window.tracks.filter(t => !t.enabled).length), 1);
     assert.ok(await $("muteMic").locator(".micOff").isVisible());
     await snapshot("dual-muted");
     await waitUntil(17);
-    const muteEnd = await page.evaluate(() => Date.now());
+    const after = await page.evaluate(() => window.readClock());
+    const muteEnd = after.audio;
+    assert.ok(after.mic.samples > before.mic.samples);
+    assert.equal(after.mic.samples, after.tab.samples);
+    assert.equal(after.mic.audible, before.mic.audible, "Speech reached the muted mic worker");
+    assert.ok(after.tab.audible > before.tab.audible, "Tab went silent during mic mute");
     await $("muteMic").click();
     assert.equal(await $("muteMic").getAttribute("aria-pressed"), "false");
     assert.ok(await $("muteMic").locator(".micOn").isVisible());
@@ -387,9 +415,9 @@ try {
     assert.match(local.map(r => r.text).join(" "), /интернет|распознавание/i);
     assert.ok(local.some(r => r.at < muteStart) && local.some(r => r.at >= muteEnd));
     assert.ok(!local.some(r => r.at > muteStart + 1000 && r.at < muteEnd - 1000));
-    assert.ok(remote.some(r => r.at > muteStart && r.at < muteEnd));
+    assert.ok(remote.some(r => r.at >= muteEnd), "Missing tab transcript after mute");
     console.log("Dual offline", { duration, stopMs, tab: remote.length, mic: local.length,
-      muteMs: muteEnd - muteStart, first: rows[0].time, last: rows.at(-1).time });
+      muteMs: after.wall - before.wall, mutedAudioMs: muteEnd - muteStart, first: rows[0].time, last: rows.at(-1).time });
     await snapshot("dual-dialogue");
     const names = await page.evaluate(() => ({
       mic: chrome.i18n.getMessage("me"), tab: chrome.i18n.getMessage("otherSpeaker"),
@@ -420,6 +448,13 @@ try {
     assert.ok(await $("muteMic").isHidden());
     await $("audioMode").selectOption("both");
   }
+  let expectedRequests = [];
+  if (process.env.PACK_WAV) {
+    const { testPackFlow } = await import("./pack-flow.mjs");
+    const audio = await readFile(path.resolve(fixtures, process.env.PACK_WAV));
+    expectedRequests = await testPackFlow({ ctx, page, tab, audio, start, stopped, snapshot, requests });
+    if (!process.env.DUAL_WAV) await $("audioMode").selectOption("tab");
+  }
   // Closing the tab must also stop the microphone in dual mode.
   await start(process.env.DUAL_WAV ? 2 : 1);
   await tab.close();
@@ -427,8 +462,8 @@ try {
   assert.ok(await page.evaluate(() => window.tracks.every(track => track.readyState === "ended")));
   console.log("Source tab closed: clean stop");
   assert.deepEqual(errors, []);
-  assert.deepEqual(requests.filter(url => /^https?:/.test(url)), []);
-  console.log("Offline tests passed; HTTP requests: 0");
+  assert.deepEqual(requests.filter(url => /^https?:/.test(url)), expectedRequests);
+  console.log("Offline transcription passed. Unexpected HTTP requests: 0");
 } catch (e) {
   if (page && !page.isClosed()) {
     console.log(await page.locator("body").innerText(), page.workers().length);

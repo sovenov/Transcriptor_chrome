@@ -1,4 +1,4 @@
-Transcriptor 2.1.1 — offline speech recognition
+Transcriptor 2.2.0 — offline speech recognition
 
 TinyASR by dkaraush (TelegramMessenger)
 https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84
@@ -9,6 +9,9 @@ word alignment at segment boundaries and trimming of silence. Both
 tinyasr.wasm and tinyasr-relaxed.wasm were built from that revision with
 tools/tinyasr-live.patch. See tools/rebuild_tinyasr.py in the project.
 Unmodified models/en-ru-uk.tzf.gz from that revision.
+The 37 optional .tzf.gz files are also unmodified TinyASR models from
+the same revision, under the same Apache License 2.0. They are downloaded
+individually on request. The Uzbek model was trained with kotib.ai.
 Training data includes YODAS v3 (ESPnet, CC BY 3.0).
 https://huggingface.co/datasets/espnet/yodas3
 

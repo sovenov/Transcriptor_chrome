@@ -83,7 +83,7 @@ test("extension starts only on demand and has no external code or host permissio
   assert.equal(manifest.host_permissions, undefined);
   assert.equal(manifest.content_scripts, undefined);
   assert.match(manifest.content_security_policy.extension_pages, /connect-src 'self'/);
-  assert.equal(githubCatalog.revision, null);
+  assert.match(githubCatalog.revision, /^[a-f0-9]{40}$/);
   assert.deepEqual(bundledPack.languages.map(l => l.code), ["ru", "uk", "en"]);
   assert.equal((await stat("public/" + bundledPack.file)).size, bundledPack.bytes);
   const locales = await Promise.all(["ru", "uk", "en"].map(async lang =>

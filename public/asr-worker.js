@@ -1,4 +1,5 @@
-import { bundledPack } from "./packs.js";
+import { bundledPack, githubCatalog } from "./packs.js";
+import { readPack } from "./pack-store.js";
 
 // A dedicated worker owns one model and one recognition session. Terminating
 // the worker on Stop also releases the entire WebAssembly linear memory.
@@ -10,7 +11,11 @@ async function localFile(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(path + " (" + response.status + ")");
   if (!path.endsWith(".gz")) return response.arrayBuffer();
-  const decompressed = response.body.pipeThrough(new DecompressionStream("gzip"));
+  return decompress(response.body);
+}
+
+function decompress(stream) {
+  const decompressed = stream.pipeThrough(new DecompressionStream("gzip"));
   return new Response(decompressed).arrayBuffer();
 }
 
@@ -37,11 +42,24 @@ function stringAt(ptr) {
   return decoder.decode(memory.subarray(ptr, end));
 }
 
-async function initialize(code) {
-  if (!bundledPack.languages.some(l => l.code === code)) throw new Error("Unknown language");
+async function loadWeights(packId, code) {
+  if (packId === bundledPack.id && bundledPack.languages.some(l => l.code === code)) {
+    return localFile(bundledPack.file);
+  }
+  const pack = githubCatalog.packs.find(item => item.id === packId && item.codes.includes(code));
+  if (!pack) throw new Error("Unknown language");
+  try {
+    const buffer = await readPack(pack);
+    return await decompress(new Response(buffer).body);
+  } catch {
+    throw new Error("packReadError");
+  }
+}
+
+async function initialize(code, packId) {
   const [wasm, weights, vad] = await Promise.all([
     loadRuntime(),
-    localFile(bundledPack.file),
+    loadWeights(packId, code),
     localFile("tinyasr/silero_vad.onnx.gz"),
   ]);
   const { instance } = await WebAssembly.instantiate(wasm, { env: { now: () => performance.now() / 1000 } });
@@ -74,7 +92,7 @@ function emit(ptr) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "start") {
-      await initialize(data.code);
+      await initialize(data.code, data.packId);
     } else if (data.type === "audio") {
       new Float32Array(api.memory.buffer, pcm, blockSamples).set(data.samples);
       emit(api.tinyasr_session_push(session, pcm, data.samples.length));
@@ -87,6 +105,6 @@ self.onmessage = async ({ data }) => {
       postMessage({ type: "done" });
     }
   } catch (error) {
-    postMessage({ type: "error", message: error.message });
+    postMessage({ type: "error", message: error.message, packError: error.message === "packReadError" });
   }
 };

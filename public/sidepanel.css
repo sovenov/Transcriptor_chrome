@@ -100,6 +100,7 @@ summary::after {
 }
 details[open] summary::after { transform: rotate(225deg); margin: 3px 4px 0 auto; }
 .field { display: grid; grid-template-columns: 1.18fr 1fr; gap: 10px; }
+#lang { text-overflow: ellipsis; padding-right: 5px; }
 #sourceDescription {
   margin: 7px 0;
   overflow: hidden;
@@ -194,14 +195,51 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 140px; backgr
 footer { padding: 8px 16px 6px; }
 .actions button { flex: 1 0 auto; font-size: 12px; padding: 4px 5px; }
 #storageUsage { font-size: 11px; color: var(--dim); text-align: center; margin-top: 5px; }
-dialog { width: min(390px, 94vw); background: var(--bg); border: 1px solid #464c59; color: var(--text); border-radius: 14px; padding: 16px; }
+dialog {
+  width: min(430px, 94vw);
+  height: min(92vh, 690px);
+  background: var(--bg);
+  border: 1px solid #464c59;
+  color: var(--text);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+dialog[open] { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 dialog::backdrop { background: #05080dbc; }
-dialog h2 { margin: 20px 0 0; }
-.pack { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dialog-title h3 { font-size: 16px; }
+#closeDialog { height: 28px; width: 28px; border: none; background: transparent; }
+#closeDialog:hover { background: var(--surface); }
+.pack-search, #packTransfer { border-radius: 8px; background: var(--surface); padding: 8px 10px; }
+.pack-search { display: flex; align-items: center; gap: 8px; border: 1px solid #414652; color: var(--dim); }
+.pack-search:focus-within { border-color: var(--accent); }
+.pack-search input { flex: 1; min-width: 0; padding: 0; border: none; background: transparent; font: inherit; color: var(--text); outline: none; }
+.pack-search input::placeholder { color: var(--dim); }
+#packResults { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 0 2px; margin: 0 -8px 0 -2px; scrollbar-width: thin; }
+#packResults h2 { font-size: 12px; padding-block: 4px; color: var(--dim); }
+#installed:not(:empty) + h2 { margin-top: 12px; }
+#packCount { margin-left: 4px; padding: 1px 6px; border-radius: 8px; color: var(--accent); background: #25324b; font-size: 11px; }
+.pack { padding: 9px 0; gap: 14px; }
+.pack:not([hidden]) ~ .pack:not([hidden]) { border-top: 1px solid var(--line); }
+.pack div, #transferName { overflow-wrap: anywhere; }
 .pack small { display: block; margin-top: 3px; }
-.pack span, .pack small, dialog p { font-size: 12px; color: var(--dim); }
-.pack span { white-space: nowrap; }
-dialog p { margin-bottom: 2px; }
+.pack span, .pack small, dialog p, #transferSize { font-size: 12px; color: var(--dim); }
+.pack button, #cancelPack { flex: none; padding: 4px 9px; border-radius: 7px; font-size: 12px; }
+.pack button, .pack span { width: 86px; text-align: center; flex: none; }
+#catalog button { color: var(--accent); background: #25324b; border-color: #3d537b; }
+#catalog button:hover:enabled { border-color: var(--accent); }
+#installed button:hover:enabled { color: var(--red); border-color: var(--red); }
+.transfer-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#packProgress { display: block; width: 100%; height: 6px; margin-block: 7px 4px; accent-color: var(--accent); }
+#packMessage { font-size: 12px; color: var(--green); }
+#packMessage.error { color: var(--red); }
+dialog p { margin: 0; }
+dialog > p { padding-top: 10px; border-top: 1px solid var(--line); }
+#noPacks { padding: 14px 0; text-align: center; }
+@media (max-height: 430px) {
+  dialog[open] { gap: 5px; padding-block: 8px; overflow-y: auto; }
+  #packResults { min-height: 65px; }
+  dialog > p { font-size: 11px; padding-top: 5px; }
+}
 @media (max-width: 355px) {
   header:has(#muteMic:not([hidden])) .brand img { width: 26px; height: 26px; }
   header:has(#muteMic:not([hidden])) h1 { font-size: 16px; }
