@@ -3,3 +3,7 @@
 *.wasm binary
 *.png binary
 *.zip binary
+
+# Optional models are served as individual raw files, outside source archives.
+language-packs export-ignore
+language-packs/*.tzf.gz -delta
